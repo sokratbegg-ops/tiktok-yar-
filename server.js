@@ -73,6 +73,7 @@ function connect(user, room) {
     else room.streaks.delete(key);
     if (delta > 0) {
       room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.hediye += delta;
+      console.log(`[${user}] hediye: "${giftName}" (id ${d.giftId}, ${coin} coin) x${delta}`);
       send(room, 'hediye', {
         hediye: giftName, giftId: d.giftId, adet: delta, coin,
         resim: g.giftImage?.url?.[0] || g.icon?.url?.[0] || d.extendedGiftInfo?.image?.url_list?.[0] || '',

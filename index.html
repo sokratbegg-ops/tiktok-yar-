@@ -522,8 +522,9 @@ teams.forEach(t => {
 const norm = s => String(s || '').toLocaleLowerCase('tr-TR').trim();
 function onGift(e) {
   if (e.resim) { giftImages[norm(e.hediye)] = giftImages[norm(e.hediye)] || e.resim; updateGiftIcons(); }
-  const t = teams.find(t => norm(t.hediye) === norm(e.hediye) || String(t.hediye) === String(e.giftId));
-  if (!t) { feed(`🎁 ${e.kullanici}: ${e.hediye} x${e.adet}`); return; }
+  const t = teams.find(t => norm(t.hediye) === norm(e.hediye) || norm(t.hediyeAdi) === norm(e.hediye)
+                         || (t.hediyeId && String(t.hediyeId) === String(e.giftId)));
+  if (!t) { feed(`🎁 ${e.kullanici}: ${e.hediye} x${e.adet} (bu hediye puan vermiyor)`); return; }
   userTeam[e.uid || e.kullanici] = t;
   const pts = C.hediyeCoinIleCarp ? (e.coin || 1) * e.adet : e.adet;
   feed(`🎁 ${e.kullanici} → ${flagText(t)} ${t.ad} (${t.hediyeAdi || e.hediye} x${e.adet})`);
