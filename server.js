@@ -72,6 +72,7 @@ function connect(user, room) {
     if (g.giftType === 1 && !d.repeatEnd) room.streaks.set(key, count);
     else room.streaks.delete(key);
     if (delta > 0) {
+      room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.hediye += delta;
       send(room, 'hediye', {
         hediye: giftName, giftId: d.giftId, adet: delta, coin,
         resim: g.giftImage?.url?.[0] || g.icon?.url?.[0] || d.extendedGiftInfo?.image?.url_list?.[0] || '',
@@ -82,10 +83,12 @@ function connect(user, room) {
 
   conn.on(WebcastEvent.LIKE, d => {
     const adet = d.likeCount || 0;
+    room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.begeni += adet;
     if (adet > 0) send(room, 'begeni', { adet, kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '' });
   });
 
   conn.on(WebcastEvent.CHAT, d => {
+    room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.yorum++;
     send(room, 'yorum', { yorum: d.comment || '', kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '' });
   });
 
@@ -99,6 +102,15 @@ function connect(user, room) {
   });
   conn.on(ControlEvent.ERROR, () => {});
 }
+
+// Dakikada bir özet kaydı: yayından ne geldiğini görmek için
+setInterval(() => {
+  for (const [user, room] of rooms) {
+    const st = room.stats;
+    if (st && (st.begeni || st.yorum || st.hediye)) console.log(`[${user}] son 1 dk: ${st.begeni} beğeni, ${st.yorum} yorum, ${st.hediye} hediye`);
+    room.stats = { begeni: 0, yorum: 0, hediye: 0 };
+  }
+}, 60000);
 
 function scheduleRetry(user, room, wait = 15000) {
   if (room.retry && room.retryAt && room.retryAt > Date.now()) return; // zaten bekleyen bir deneme var
