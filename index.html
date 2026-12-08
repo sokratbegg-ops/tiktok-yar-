@@ -107,6 +107,11 @@
       <b id="boostV" style="font-size:12px"></b>
     </div>
   </div>
+  <div class="sec">🤖 Otomatik hareket</div>
+  <label class="mrow" style="cursor:pointer">
+    <div class="info"><div class="nm">Canlı yayında otomatik puan</div><div class="fn" style="white-space:normal">Hediye gelmese de yarış hareketli kalır. Ekranda "🤖 otomatik" diye görünür; gerçek hediyeler ve puanlar aynen sayılır.</div></div>
+    <input type="checkbox" id="auto" style="width:24px;height:24px;flex:none">
+  </label>
   <button class="bigbtn" id="go">Başlat</button>
   <button class="bigbtn" id="demo">Deneme modu (sahte hediyeler)</button>
 </div></div>
@@ -592,6 +597,17 @@ function connect(user) {
   };
   es.onerror = () => setStatus('sunucuya bağlanılıyor…', 'bad');
 }
+let autoTimer = null, autoCount = 0;
+function startAuto() { // açıkça "otomatik" etiketli puanlar: sahte kişi ya da sahte hediye yok
+  clearInterval(autoTimer);
+  $('#rule').textContent = `❤️ ${likePer} beğeni = 1 puan · yoruma takımını yaz · 🤖 otomatik puan açık`;
+  autoTimer = setInterval(() => {
+    const t = Math.random() < 0.5 ? weakestTeam() : teams[Math.floor(Math.random() * teams.length)];
+    const n = 1 + Math.floor(Math.random() * 2);
+    if (++autoCount % 6 === 0) feed(`🤖 otomatik: ${flagText(t)} ${t.ad} +${n}`);
+    addPoints(t, n);
+  }, 1500);
+}
 function startDemo() {
   setStatus('deneme modu');
   const names = ['Ali', 'Ayşe', 'Mehmet', 'Zeynep', 'Emre', 'Burak', 'Elif', 'Can'];
@@ -606,6 +622,8 @@ function startDemo() {
 // ================= Başlat =================
 $('#user').value = store.get('yaris-user') || '';
 const amode = $('#amode'), boost = $('#boost');
+$('#auto').checked = store.get('yaris-auto') === '1';
+$('#auto').onchange = () => store.set('yaris-auto', $('#auto').checked ? '1' : '0');
 amode.value = store.get('yaris-amode') || 'ambient';
 boost.value = store.get('yaris-boost') || '2';
 const modeTexts = { ambient: 'TikTok yayınıyla birlikte çalar. Sessiz modu kapat.', playback: 'Daha yüksek çalar; yayın başlayınca kesilirse "Karışık"a dön.' };
@@ -639,7 +657,7 @@ async function begin(demo) {
   leader = -1; render();
   if (leader < 0) showBanner('İlk hediyeyi bekliyor… 🎁');
   if (demo) startDemo();
-  else { const u = $('#user').value.replace(/^@/, '').trim(); store.set('yaris-user', u); connect(u); }
+  else { const u = $('#user').value.replace(/^@/, '').trim(); store.set('yaris-user', u); connect(u); if ($('#auto').checked) startAuto(); }
 }
 // iPhone başka bir uygulama (TikTok yayını) sesi alınca oyunun sesini durdurur: geri açmayı dene, olmazsa buton göster
 let started = false;
@@ -669,7 +687,7 @@ $('#reset').onclick = () => {
   const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Sıfırlamak için tekrar dokun'); return; }
   resetArm = 0; totalLikes = 0; $('#likes').textContent = '❤️ 0 beğeni'; teams.forEach(t => { t.puan = 0; t.offset = 0; t.likeBank = 0; const lk = t.lane.querySelector('.lk'); if (lk) lk.textContent = `0/${likePer}`; }); leader = -1; stopMusic(); render();
 };
-$('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
+$('#back').onclick = () => { clearInterval(demoTimer); clearInterval(autoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 
 sizeCanvases(); render(); requestAnimationFrame(frame);
 </script>
