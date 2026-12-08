@@ -152,7 +152,10 @@ http.createServer((req, res) => {
   const full = path.join(dir, file);
   fs.readFile(full, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('yok'); }
-    res.writeHead(200, { 'Content-Type': types[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    const ext = path.extname(file).toLowerCase();
+    const headers = { 'Content-Type': types[ext] || 'application/octet-stream' };
+    if (ext === '.html' || ext === '.js') headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'; // hep en yeni sürüm
+    res.writeHead(200, headers);
     res.end(buf);
   });
 }).listen(PORT, () => console.log(`Oyun hazır: http://localhost:${PORT}`));
