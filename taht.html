@@ -107,12 +107,12 @@
 <div id="app">
   <header>
     <h1>👑 TAHT KİMİN? 👑</h1>
-    <div class="rule">☕ Çay at, tahta otur! · 🍩 Donut at, kralı devir!</div>
+    <div class="rule">🌹 Gül at, tahta otur! · TikTok at, kralı devir!</div>
     <div id="status">bağlanmadı</div>
   </header>
   <div id="stage">
     <div id="rays"></div>
-    <div class="giftcard" id="kralCard"><div class="ic" id="kralIc">☕</div><div class="t1">KRAL<br>OL</div><div class="t2"><span id="kralAd">Çay</span> at</div></div>
+    <div class="giftcard" id="kralCard"><div class="ic" id="kralIc"><img src="gul.png" alt=""></div><div class="t1">KRAL<br>OL</div><div class="t2"><span id="kralAd">Gül</span> at</div></div>
     <div id="throneWrap">
       <svg id="throne" viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -150,10 +150,10 @@
           <div id="crown" style="display:none">👑</div>
         </div>
       </div>
-      <div id="kname"><div class="n" id="kn">Taht boş!</div><div class="t" id="kt">☕ Çay atan oturur</div><div class="g" id="kg"></div></div>
+      <div id="kname"><div class="n" id="kn">Taht boş!</div><div class="t" id="kt">🌹 Gül atan oturur</div><div class="g" id="kg"></div></div>
     </div>
   </div>
-  <div class="giftcard" id="darbeCard"><div class="ic" id="darbeIc">🍩</div><div class="txt"><div class="t1">⚔️ DARBE YAP</div><div class="t2"><span id="darbeAd">Donut</span> at → kralı tahttan indir!</div></div></div>
+  <div class="giftcard" id="darbeCard"><div class="ic" id="darbeIc"><img src="tiktok.png" alt=""></div><div class="txt"><div class="t1">⚔️ DARBE YAP</div><div class="t2"><span id="darbeAd">TikTok</span> at → kralı tahttan indir!</div></div></div>
   <div id="bottom">
     <div id="records"><h3>🏆 En uzun saltanatlar</h3><ol id="rlist"></ol></div>
     <div id="feedBox"><h3>🎁 Son olanlar</h3><div id="feed"></div></div>
@@ -167,7 +167,7 @@
 
 <div id="start"><div class="card">
   <h2>👑 Taht Kimin?</h2>
-  <p>☕ Çay atan tahta oturur. 🍩 Donut atan darbe yapar ve kralı tahttan indirir. Diğer hediyeler krala alkış sayılır. En uzun süre tahtta kalanlar rekor listesine girer. Kral yorum yazarsa sözleri tahtın üstünde çıkar.</p>
+  <p>🌹 Gül atan tahta oturur. TikTok hediyesi atan darbe yapar ve kralı tahttan indirir. Diğer hediyeler krala alkış sayılır. En uzun süre tahtta kalanlar rekor listesine girer. Kral yorum yazarsa sözleri tahtın üstünde çıkar.</p>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="sec">🎵 Müzik</div>
   <div class="mrow">
@@ -434,8 +434,8 @@ $('#mdel').onclick = async () => { await DB.del('taht-muzik'); showM(null); };
 
 // ================= Canlı yayın olayları =================
 // ===== Hediye kuralları (adları buradan değiştirebilirsin) =====
-const KRAL  = { ad: 'Çay',   emoji: '☕', adlar: ['çay', 'cay', 'tea', 'turkish tea', 'çay bardağı', 'tea cup'] };
-const DARBE = { ad: 'Donut', emoji: '🍩', adlar: ['donut', 'doughnut', 'çörek', 'donat'] };
+const KRAL  = { ad: 'Gül',    adlar: ['rose', 'gül', 'gul'] };
+const DARBE = { ad: 'TikTok', adlar: ['tiktok'] };
 const trName = { 'rose': 'Gül', 'heart me': 'Beni Sev', 'tiktok': 'TikTok', 'gg': 'GG', 'ice cream cone': 'Dondurma', 'finger heart': 'Parmak Kalp', 'doughnut': 'Donut', 'tea': 'Çay' };
 const lc = x => String(x || '').toLocaleLowerCase('tr-TR').trim();
 const isGift = (rule, e) => rule.adlar.includes(lc(e.hediye)) || rule.adlar.includes(lc(e.hediyeTr));
@@ -456,12 +456,12 @@ function onGift(e) {
 }
 function coup(e) {
   const name = e.kullanici || 'Biri';
-  if (!king) { feed(`🍩 ${name}: darbe yaptı ama taht zaten boş!`); showBanner(`🍩 ${esc(name)} darbe yaptı`, 'ama taht zaten boş! ☕ Çay atan oturur'); return; }
-  if ((e.uid || e.kullanici) === king.key) { feed(`🍩 ${name} kendi tahtına darbe yapamaz 😄`); return; }
+  if (!king) { feed(`⚔️ ${name}: darbe yaptı ama taht zaten boş!`); showBanner(`⚔️ ${esc(name)} darbe yaptı`, 'ama taht zaten boş! 🌹 Gül atan oturur'); return; }
+  if ((e.uid || e.kullanici) === king.key) { feed(`⚔️ ${name} kendi tahtına darbe yapamaz 😄`); return; }
   const old = { ...king, ms: Date.now() - king.since };
   records.push({ name: old.name, ms: old.ms }); records.sort((a, b) => b.ms - a.ms); saveRecords();
   dropOld(old); king = null;
-  $('#crown').style.display = 'none'; setAvatar($('#avatar'), '', '?'); $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = `☕ ${KRAL.ad} atan oturur`; $('#kg').textContent = '';
+  $('#crown').style.display = 'none'; setAvatar($('#avatar'), '', '?'); $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = `🌹 ${KRAL.ad} atan oturur`; $('#kg').textContent = '';
   const sw = document.createElement('div'); sw.className = 'sword'; sw.textContent = '⚔️'; sw.style.top = '35%'; sw.style.left = '45%';
   document.body.appendChild(sw); setTimeout(() => sw.remove(), 900);
   const app = $('#app'); app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake');
@@ -500,7 +500,7 @@ function connect(user) {
 }
 function startDemo() {
   setStatus('deneme modu');
-  const names = ['Ahmet', 'Zeynep', 'Mert', 'Elif', 'Burak', 'Selin', 'Can'], gifts = ['Tea', 'Tea', 'Doughnut', 'Rose'];
+  const names = ['Ahmet', 'Zeynep', 'Mert', 'Elif', 'Burak', 'Selin', 'Can'], gifts = ['Rose', 'Rose', 'TikTok', 'GG'];
   let n = 0;
   demoTimer = setInterval(() => {
     const who = names[Math.floor(Math.random() * names.length)];
@@ -528,7 +528,7 @@ let resetArm = 0;
 $('#reset').onclick = () => {
   const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Sıfırlamak için tekrar dokun', 'taht ve rekorlar silinir'); return; }
   resetArm = 0; king = null; $('#crown').style.display = 'none'; records = []; saveRecords(); setAvatar($('#avatar'), '', '?');
-  $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = '☕ Çay atan oturur'; $('#kg').textContent = ''; renderRecords();
+  $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = '🌹 Gül atan oturur'; $('#kg').textContent = ''; renderRecords();
 };
 $('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 renderRecords();
