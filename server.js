@@ -40,7 +40,9 @@ function connect(user, room) {
     conn.fetchAvailableGifts().then(r => {
       const list = Array.isArray(r) ? r : (r?.gifts || r?.data?.gifts || []);
       room.gifts = {};
+      room.giftNames = {};
       for (const x of list) {
+        if (x?.id && x?.name) room.giftNames[x.id] = x.name;
         const img = x?.image?.url_list?.[0] || x?.icon?.url_list?.[0] || x?.image?.url?.[0];
         if (x?.name && img) room.gifts[String(x.name).toLowerCase()] = img;
       }
@@ -62,7 +64,8 @@ function connect(user, room) {
 
   conn.on(WebcastEvent.GIFT, d => {
     const g = d.giftDetails || {};
-    const giftName = g.giftName || d.extendedGiftInfo?.name || String(d.giftId);
+    const knownIds = { 5655: 'Rose', 5269: 'TikTok', 6064: 'GG', 7934: 'Heart Me' };
+    const giftName = g.giftName || d.extendedGiftInfo?.name || room.giftNames?.[d.giftId] || knownIds[d.giftId] || String(d.giftId);
     const coin = g.diamondCount || d.extendedGiftInfo?.diamond_count || 1;
     const count = d.repeatCount || 1;
     // Seri (combo) hediyelerde sadece yeni gelen kısmı say, böylece hayvan anında ilerler

@@ -438,11 +438,12 @@ $('#mdel').onclick = async () => { await DB.del('taht-muzik'); showM(null); };
 
 // ================= Canlı yayın olayları =================
 // ===== Hediye kuralları (adları buradan değiştirebilirsin) =====
-const KRAL  = { ad: 'Gül',    adlar: ['rose', 'gül', 'gul'] };
-const DARBE = { ad: 'TikTok', adlar: ['tiktok'] };
+const KRAL  = { ad: 'Gül',    idler: [5655], adlar: ['rose', 'gül', 'gul'] };
+const DARBE = { ad: 'TikTok', idler: [5269], adlar: ['tiktok'] };
+const idName = { 5655: 'Gül', 5269: 'TikTok', 6064: 'GG', 7934: 'Beni Sev' };
 const trName = { 'rose': 'Gül', 'heart me': 'Beni Sev', 'tiktok': 'TikTok', 'gg': 'GG', 'ice cream cone': 'Dondurma', 'finger heart': 'Parmak Kalp', 'doughnut': 'Donut', 'tea': 'Çay' };
 const lc = x => String(x || '').toLocaleLowerCase('tr-TR').trim();
-const isGift = (rule, e) => rule.adlar.includes(lc(e.hediye)) || rule.adlar.includes(lc(e.hediyeTr));
+const isGift = (rule, e) => rule.idler.includes(+e.giftId) || rule.idler.includes(+e.hediye) || rule.adlar.includes(lc(e.hediye)) || rule.adlar.includes(lc(e.hediyeTr));
 function setGiftImages(list) { // TikTok'un gerçek hediye resimleri gelirse emojinin yerine koy
   for (const [rule, id] of [[KRAL, '#kralIc'], [DARBE, '#darbeIc']]) {
     const key = Object.keys(list || {}).find(k => rule.adlar.includes(lc(k)));
@@ -450,7 +451,7 @@ function setGiftImages(list) { // TikTok'un gerçek hediye resimleri gelirse emo
   }
 }
 function onGift(e) {
-  e.hediyeTr = trName[lc(e.hediye)] || e.hediye || 'hediye';
+  e.hediyeTr = idName[e.giftId] || idName[e.hediye] || trName[lc(e.hediye)] || e.hediye || 'hediye';
   if (e.resim) setGiftImages({ [e.hediye]: e.resim });
   if (isGift(KRAL, e)) { e.hediye = KRAL.ad; takeThrone(e); return; }
   if (isGift(DARBE, e)) { coup(e); return; }
