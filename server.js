@@ -77,7 +77,7 @@ function connect(user, room) {
       send(room, 'hediye', {
         hediye: giftName, giftId: d.giftId, adet: delta, coin,
         resim: g.giftImage?.url?.[0] || g.icon?.url?.[0] || d.extendedGiftInfo?.image?.url_list?.[0] || '',
-        kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '',
+        kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '', foto: d.user?.profilePicture?.url?.[0] || '',
       });
     }
   });
@@ -85,12 +85,12 @@ function connect(user, room) {
   conn.on(WebcastEvent.LIKE, d => {
     const adet = d.likeCount || 0;
     room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.begeni += adet;
-    if (adet > 0) send(room, 'begeni', { adet, kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '' });
+    if (adet > 0) send(room, 'begeni', { adet, kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '', foto: d.user?.profilePicture?.url?.[0] || '' });
   });
 
   conn.on(WebcastEvent.CHAT, d => {
     room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.yorum++;
-    send(room, 'yorum', { yorum: d.comment || '', kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '' });
+    send(room, 'yorum', { yorum: d.comment || '', kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '', foto: d.user?.profilePicture?.url?.[0] || '' });
   });
 
   conn.on(WebcastEvent.STREAM_END, () => {
@@ -125,7 +125,7 @@ function scheduleRetry(user, room, wait = 15000) {
   }, wait);
 }
 
-const files = { '/': 'index.html', '/index.html': 'index.html', '/config.js': 'config.js' };
+const files = { '/': 'index.html', '/index.html': 'index.html', '/config.js': 'config.js', '/taht': 'taht.html', '/taht.html': 'taht.html' };
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 http.createServer((req, res) => {
