@@ -330,14 +330,64 @@ async function loadMusic() {
   const v = await DB.get('taht-muzik');
   if (v && v.data) { try { musicBuf = await ctx.decodeAudioData(v.data.slice(0)); } catch { feed('⚠️ müzik açılamadı'); } }
 }
+// ---- Oyunun kendi bestesi: epik "kral marşı" (telifsiz, dosya gerekmez) ----
+let royal = null;
+function startRoyal() {
+  const out = ctx.createGain(); out.gain.value = 0.55; out.connect(master);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+  // yankı
+  const dl = ctx.createDelay(); dl.delayTime.value = 0.27; const fb = ctx.createGain(); fb.gain.value = 0.28;
+  const wet = ctx.createGain(); wet.gain.value = 0.22; dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out);
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate); const nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+  const BPM = 96, E = 60 / BPM / 2;                  // sekizlik süre
+  const D3 = 146.83, f = st => D3 * Math.pow(2, st / 12);
+  // akorlar (D3'e göre yarım ses): Dm, Bb, F, C | Dm, Gm, Bb, A
+  const chords = [[0,3,7],[-4,0,3],[3,7,10],[-2,2,5],[0,3,7],[5,8,12],[-4,0,3],[-5,-1,2]];
+  const roots = [-12,-16,-9,-14,-12,-7,-16,-17];
+  // melodi (D4'e göre = 12 + ...), null = sus
+  const mel = [
+    [12,null,12,15,17,null,19,null], [20,null,19,17,15,null,17,null], [15,null,19,22,24,null,22,19], [22,null,19,17,14,null,null,null],
+    [24,null,24,22,24,null,27,null], [29,null,27,24,22,null,24,null], [22,null,20,19,17,null,15,null], [16,null,null,19,null,16,13,null]];
+  const voice = (fr, at, dur, type, vol, dest, attack = 0.01) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = fr;
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + attack); g.gain.setValueAtTime(vol, at + Math.max(attack, dur - 0.08));
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); g.connect(dest); o.start(at); o.stop(at + dur + 0.05); return o;
+  };
+  const kick = at => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(38, at + 0.35);
+    g.gain.setValueAtTime(0.9, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.5); o.connect(g); g.connect(out); o.start(at); o.stop(at + 0.55); };
+  const snare = (at, v = 0.35) => { const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise;
+    bp.type = 'bandpass'; bp.frequency.value = 1800; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(at); n.stop(at + 0.2); };
+  let step = 0, next = ctx.currentTime + 0.1;
+  const timer = setInterval(() => {
+    while (next < ctx.currentTime + 0.2) {
+      const bar = Math.floor(step / 8) % 8, s8 = step % 8, t = next;
+      if (s8 === 0) {                                                         // yaylılar + bas
+        chords[bar].forEach(st => { voice(f(st), t, E * 8, 'sawtooth', 0.045, lp, 0.25); voice(f(st) * 1.006, t, E * 8, 'sawtooth', 0.03, lp, 0.25); });
+      }
+      if (s8 % 2 === 0) voice(f(roots[bar]), t, E * 1.8, 'triangle', 0.32, out);
+      if (s8 === 0 || s8 === 4 || (bar % 2 === 1 && s8 === 6)) kick(t);       // timpani
+      if (s8 === 2 || s8 === 6) snare(t);
+      if (bar === 7 && s8 >= 4) snare(t + E / 2, 0.22);                       // tur sonu davul dolgusu
+      const m = mel[bar][s8];
+      if (m !== null) { const len = mel[bar][s8 + 1] === null ? E * 1.9 : E * 0.95;     // boru melodisi
+        voice(f(m), t, len, 'square', 0.07, lp, 0.02); const o = voice(f(m) * 2, t, len, 'sawtooth', 0.035, lp, 0.03); voice(f(m), t, len, 'sawtooth', 0.05, dl, 0.02); }
+      step++; next += E;
+    }
+  }, 40);
+  return { stop() { clearInterval(timer); out.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(() => out.disconnect(), 800); } };
+}
 let musicStarted = 0, musicOffset = 0;
 function playMusic() {
-  stopMusic(); if (!ctx || muted || !musicBuf) return;
+  stopMusic(); if (!ctx || muted) return;
+  if (!musicBuf) { royal = startRoyal(); return; }   // dosya seçilmediyse kendi marşımız
   musicSrc = ctx.createBufferSource(); musicSrc.buffer = musicBuf; musicSrc.loop = true;
   const g = ctx.createGain(); g.gain.value = .55; musicSrc.connect(g); g.connect(master);
   musicSrc.start(0, musicOffset % musicBuf.duration); musicStarted = ctx.currentTime;
 }
-function stopMusic() { if (musicSrc) { musicOffset += ctx.currentTime - musicStarted; try { musicSrc.stop(); } catch {} musicSrc = null; } }
+function stopMusic() { if (royal) { royal.stop(); royal = null; } if (musicSrc) { musicOffset += ctx.currentTime - musicStarted; try { musicSrc.stop(); } catch {} musicSrc = null; } }
 function checkAudio() {
   if (!ctx || !started) return;
   if (ctx.state === 'running') { $('#unmute').style.display = 'none'; return; }
@@ -350,7 +400,7 @@ $('#unmute').onclick = () => { initAudio(); ctx.resume().then(() => { $('#unmute
 document.addEventListener('touchend', () => { if (ctx && started && ctx.state !== 'running') $('#unmute').onclick(); }, { passive: true });
 
 // müzik seçimi
-const showM = n => { $('#mfn').textContent = n || 'seçilmedi (sadece efektler)'; $('#mdel').style.display = n ? '' : 'none'; };
+const showM = n => { $('#mfn').textContent = n || 'seçilmedi → oyunun kendi kral marşı çalar 🎺'; $('#mdel').style.display = n ? '' : 'none'; };
 DB.get('taht-muzik').then(v => showM(v && v.name));
 $('#mfile').onchange = async () => { const f = $('#mfile').files[0]; if (!f) return; $('#mfn').textContent = 'kaydediliyor…';
   await DB.set('taht-muzik', { name: f.name, data: await f.arrayBuffer() }); showM(f.name); };
