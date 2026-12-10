@@ -23,7 +23,7 @@
           -webkit-mask: radial-gradient(circle, #000 0%, transparent 62%); mask: radial-gradient(circle, #000 0%, transparent 62%);
           animation: spin 30s linear infinite; opacity: .9; }
   @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-  #throneWrap { position: relative; width: min(90vw, 380px); margin-top: 30px; aspect-ratio: 300 / 380; }
+  #throneWrap { position: relative; width: min(74vw, 330px); margin-top: 26px; margin-right: 60px; aspect-ratio: 300 / 380; }
   #throne { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 18px 30px #000c); }
   #king { position: absolute; left: 50%; top: 31%; transform: translate(-50%, -50%); text-align: center; width: 100%; }
   #avatar { width: 38%; aspect-ratio: 1; border-radius: 50%; margin: 0 auto; border: 5px solid #ffd54a; background: #2a1840 center/cover no-repeat;
@@ -56,7 +56,20 @@
   #banner small { display: block; font-size: 13px; font-weight: 700; opacity: .8; margin-top: 2px; }
   #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-  #bottom { display: flex; gap: 8px; padding: 6px 0 4px; height: 128px; }
+  #bottom { display: flex; gap: 8px; padding: 6px 0 4px; height: 108px; }
+  .giftcard { display: flex; align-items: center; gap: 8px; border-radius: 16px; font-weight: 900; box-shadow: 0 8px 24px #000a; }
+  .giftcard .ic { width: 46px; height: 46px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; overflow: hidden; flex: none; }
+  .giftcard .ic img { width: 100%; height: 100%; object-fit: contain; }
+  #kralCard { position: absolute; right: -4px; top: 6%; z-index: 7; flex-direction: column; gap: 4px; padding: 10px 8px; width: 84px; text-align: center;
+              background: linear-gradient(180deg, #ffe680, #ff9a00); color: #2a1200; animation: pulse 1.6s ease-in-out infinite; }
+  #kralCard .t1 { font-size: 15px; line-height: 1.05; } #kralCard .t2 { font-size: 11px; font-weight: 800; opacity: .85; }
+  @keyframes pulse { 50% { transform: scale(1.05); } }
+  #darbeCard { margin: 4px 0 2px; padding: 8px 12px; background: linear-gradient(90deg, #7a0018, #d4002e); color: #fff; border: 2px solid #ff6b81; }
+  #darbeCard .txt { flex: 1; } #darbeCard .t1 { font-size: 18px; } #darbeCard .t2 { font-size: 12px; font-weight: 700; opacity: .9; }
+  .shake { animation: shake .5s; }
+  @keyframes shake { 20% { transform: translate(-8px, 4px) rotate(-1deg); } 40% { transform: translate(8px, -4px) rotate(1deg); } 60% { transform: translate(-6px, 2px); } 80% { transform: translate(5px, -2px); } }
+  .sword { position: fixed; z-index: 11; font-size: 90px; pointer-events: none; animation: sword .8s ease-in forwards; }
+  @keyframes sword { 0% { transform: translate(-60vw, -20px) rotate(-40deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(60vw, 10px) rotate(30deg); opacity: 0; } }
   #records { flex: 1.15; background: #00000055; border: 1px solid #ffd54a33; border-radius: 14px; padding: 8px 10px; font-size: 12.5px; overflow: hidden; }
   #records h3, #feedBox h3 { font-size: 12px; color: #ffd54a; margin-bottom: 4px; }
   #records ol { list-style: none; }
@@ -67,7 +80,7 @@
   #feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .92; animation: fin .3s; }
   @keyframes fin { from { opacity: 0; transform: translateY(6px); } }
 
-  #tools { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 146px); z-index: 15; display: flex; flex-direction: column; gap: 6px; opacity: .3; }
+  #tools { position: fixed; left: 6px; top: 34%; z-index: 15; display: flex; flex-direction: column; gap: 6px; opacity: .3; }
   #tools button { background: #ffffff22; color: #fff; border: 0; border-radius: 10px; font-size: 14px; width: 32px; height: 32px; }
   #unmute { display: none; position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 150px); transform: translateX(-50%); z-index: 25;
             background: #fe2c55; color: #fff; border: 0; border-radius: 30px; padding: 14px 22px; font-size: 16px; font-weight: 800; box-shadow: 0 8px 30px #000a; }
@@ -94,11 +107,12 @@
 <div id="app">
   <header>
     <h1>👑 TAHT KİMİN? 👑</h1>
-    <div class="rule">Herhangi bir hediye at, tahta sen otur!</div>
+    <div class="rule">☕ Çay at, tahta otur! · 🍩 Donut at, kralı devir!</div>
     <div id="status">bağlanmadı</div>
   </header>
   <div id="stage">
     <div id="rays"></div>
+    <div class="giftcard" id="kralCard"><div class="ic" id="kralIc">☕</div><div class="t1">KRAL<br>OL</div><div class="t2"><span id="kralAd">Çay</span> at</div></div>
     <div id="throneWrap">
       <svg id="throne" viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -133,12 +147,13 @@
         <div style="position:relative">
           <div id="bubble"></div>
           <div id="avatar">?</div>
-          <div id="crown">👑</div>
+          <div id="crown" style="display:none">👑</div>
         </div>
       </div>
-      <div id="kname"><div class="n" id="kn">Taht boş!</div><div class="t" id="kt">İlk hediyeyi atan oturur</div><div class="g" id="kg"></div></div>
+      <div id="kname"><div class="n" id="kn">Taht boş!</div><div class="t" id="kt">☕ Çay atan oturur</div><div class="g" id="kg"></div></div>
     </div>
   </div>
+  <div class="giftcard" id="darbeCard"><div class="ic" id="darbeIc">🍩</div><div class="txt"><div class="t1">⚔️ DARBE YAP</div><div class="t2"><span id="darbeAd">Donut</span> at → kralı tahttan indir!</div></div></div>
   <div id="bottom">
     <div id="records"><h3>🏆 En uzun saltanatlar</h3><ol id="rlist"></ol></div>
     <div id="feedBox"><h3>🎁 Son olanlar</h3><div id="feed"></div></div>
@@ -152,7 +167,7 @@
 
 <div id="start"><div class="card">
   <h2>👑 Taht Kimin?</h2>
-  <p>Hediye atan tahta oturur. Başkası hediye atınca tahttan iner. En uzun süre tahtta kalanlar rekor listesine girer. Kral yorum yazarsa sözleri tahtın üstünde çıkar.</p>
+  <p>☕ Çay atan tahta oturur. 🍩 Donut atan darbe yapar ve kralı tahttan indirir. Diğer hediyeler krala alkış sayılır. En uzun süre tahtta kalanlar rekor listesine girer. Kral yorum yazarsa sözleri tahtın üstünde çıkar.</p>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="sec">🎵 Müzik</div>
   <div class="mrow">
@@ -222,7 +237,7 @@ function takeThrone(e) {
     dropOld(old);
   }
   king = { key, name, foto: e.foto || '', since: Date.now(), gift: giftText, likes: 0 };
-  setAvatar($('#avatar'), king.foto, name);
+  $('#crown').style.display = ''; setAvatar($('#avatar'), king.foto, name);
   $('#kn').textContent = name;
   $('#kg').textContent = `🎁 ${giftText} ile oturdu`;
   $('#avatar').animate([{ transform: 'scale(.2) translateY(-200px)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }],
@@ -325,6 +340,17 @@ function fanfare(small) { // taht ele geçirilince boru sesi
   notes.forEach((f, i) => { tone(f, t + i * .11, .28, 'sawtooth', .16); tone(f / 2, t + i * .11, .28, 'square', .08); });
   if (!small) tone(1568, t + notes.length * .11, .6, 'triangle', .2);
 }
+function crash() { // darbe sesi: gümbürtü + zil
+  if (!ctx || muted) return;
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(30, t + .6); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(.001, t + .8);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + .85);
+  const n = ctx.createBufferSource(), b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000; const ng = ctx.createGain(); ng.gain.value = .5;
+  n.buffer = b; n.connect(hp); hp.connect(ng); ng.connect(master); n.start(t);
+  [392, 370, 349, 330].forEach((f, i) => tone(f, t + .15 + i * .14, .3, 'sawtooth', .12)); // düşüş melodisi
+}
 async function loadMusic() {
   musicBuf = null;
   const v = await DB.get('taht-muzik');
@@ -407,8 +433,43 @@ $('#mfile').onchange = async () => { const f = $('#mfile').files[0]; if (!f) ret
 $('#mdel').onclick = async () => { await DB.del('taht-muzik'); showM(null); };
 
 // ================= Canlı yayın olayları =================
-const trName = { 'rose': 'Gül', 'heart me': 'Beni Sev', 'tiktok': 'TikTok', 'gg': 'GG', 'ice cream cone': 'Dondurma', 'finger heart': 'Parmak Kalp' };
-function onGift(e) { e.hediye = trName[String(e.hediye || '').toLowerCase()] || e.hediye || 'hediye'; takeThrone(e); }
+// ===== Hediye kuralları (adları buradan değiştirebilirsin) =====
+const KRAL  = { ad: 'Çay',   emoji: '☕', adlar: ['çay', 'cay', 'tea', 'turkish tea', 'çay bardağı', 'tea cup'] };
+const DARBE = { ad: 'Donut', emoji: '🍩', adlar: ['donut', 'doughnut', 'çörek', 'donat'] };
+const trName = { 'rose': 'Gül', 'heart me': 'Beni Sev', 'tiktok': 'TikTok', 'gg': 'GG', 'ice cream cone': 'Dondurma', 'finger heart': 'Parmak Kalp', 'doughnut': 'Donut', 'tea': 'Çay' };
+const lc = x => String(x || '').toLocaleLowerCase('tr-TR').trim();
+const isGift = (rule, e) => rule.adlar.includes(lc(e.hediye)) || rule.adlar.includes(lc(e.hediyeTr));
+function setGiftImages(list) { // TikTok'un gerçek hediye resimleri gelirse emojinin yerine koy
+  for (const [rule, id] of [[KRAL, '#kralIc'], [DARBE, '#darbeIc']]) {
+    const key = Object.keys(list || {}).find(k => rule.adlar.includes(lc(k)));
+    if (key && !$(id).querySelector('img')) $(id).innerHTML = `<img src="${list[key]}" alt="">`;
+  }
+}
+function onGift(e) {
+  e.hediyeTr = trName[lc(e.hediye)] || e.hediye || 'hediye';
+  if (e.resim) setGiftImages({ [e.hediye]: e.resim });
+  if (isGift(KRAL, e)) { e.hediye = KRAL.ad; takeThrone(e); return; }
+  if (isGift(DARBE, e)) { coup(e); return; }
+  // diğer hediyeler: krala alkış
+  feed(`🎁 ${e.kullanici}: ${e.hediyeTr}${e.adet > 1 ? ' x' + e.adet : ''}`);
+  if (king) { king.likes += (e.coin || 1) * e.adet * 10; $('#kg').textContent = `❤️ ${king.likes.toLocaleString('tr-TR')} alkış · 🎁 ${king.gift}`; hearts(6); }
+}
+function coup(e) {
+  const name = e.kullanici || 'Biri';
+  if (!king) { feed(`🍩 ${name}: darbe yaptı ama taht zaten boş!`); showBanner(`🍩 ${esc(name)} darbe yaptı`, 'ama taht zaten boş! ☕ Çay atan oturur'); return; }
+  if ((e.uid || e.kullanici) === king.key) { feed(`🍩 ${name} kendi tahtına darbe yapamaz 😄`); return; }
+  const old = { ...king, ms: Date.now() - king.since };
+  records.push({ name: old.name, ms: old.ms }); records.sort((a, b) => b.ms - a.ms); saveRecords();
+  dropOld(old); king = null;
+  $('#crown').style.display = 'none'; setAvatar($('#avatar'), '', '?'); $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = `☕ ${KRAL.ad} atan oturur`; $('#kg').textContent = '';
+  const sw = document.createElement('div'); sw.className = 'sword'; sw.textContent = '⚔️'; sw.style.top = '35%'; sw.style.left = '45%';
+  document.body.appendChild(sw); setTimeout(() => sw.remove(), 900);
+  const app = $('#app'); app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake');
+  crash();
+  showBanner(`⚔️ ${esc(name)} DARBE YAPTI!`, `${esc(old.name)} tahttan indirildi (${fmt(old.ms)} tahtta kaldı)`);
+  feed(`⚔️ ${name} darbe yaptı → ${old.name} indirildi`);
+  tick();
+}
 function onComment(e) {
   if (king && (e.uid || e.kullanici) === king.key && e.yorum) kingSays(e.yorum); // kral konuşuyor
 }
@@ -426,6 +487,7 @@ function connect(user) {
     if (e.type === 'hediye') onGift(e);
     else if (e.type === 'yorum') onComment(e);
     else if (e.type === 'begeni') onLike(e);
+    else if (e.type === 'hediyeler') setGiftImages(e.liste);
     else if (e.type === 'durum') {
       const map = { baglaniyor: ['bağlanıyor…'], bagli: ['● canlı yayına bağlı', 'ok'], bitti: ['yayın bitti', 'bad'], koptu: ['bağlantı koptu, tekrar deneniyor…', 'bad'],
                     limit: ['bağlantı limiti doldu, 10 dk sonra tekrar denenecek', 'bad'] };
@@ -438,7 +500,7 @@ function connect(user) {
 }
 function startDemo() {
   setStatus('deneme modu');
-  const names = ['Ahmet', 'Zeynep', 'Mert', 'Elif', 'Burak', 'Selin', 'Can'], gifts = ['Gül', 'TikTok', 'GG', 'Beni Sev'];
+  const names = ['Ahmet', 'Zeynep', 'Mert', 'Elif', 'Burak', 'Selin', 'Can'], gifts = ['Tea', 'Tea', 'Doughnut', 'Rose'];
   let n = 0;
   demoTimer = setInterval(() => {
     const who = names[Math.floor(Math.random() * names.length)];
@@ -465,8 +527,8 @@ $('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '�
 let resetArm = 0;
 $('#reset').onclick = () => {
   const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Sıfırlamak için tekrar dokun', 'taht ve rekorlar silinir'); return; }
-  resetArm = 0; king = null; records = []; saveRecords(); setAvatar($('#avatar'), '', '?');
-  $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = 'İlk hediyeyi atan oturur'; $('#kg').textContent = ''; renderRecords();
+  resetArm = 0; king = null; $('#crown').style.display = 'none'; records = []; saveRecords(); setAvatar($('#avatar'), '', '?');
+  $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = '☕ Çay atan oturur'; $('#kg').textContent = ''; renderRecords();
 };
 $('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 renderRecords();
