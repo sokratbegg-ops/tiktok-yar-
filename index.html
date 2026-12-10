@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Yarış</title>
-<script src="config.js?v=8"></script>
+<script src="config.js?v=10"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; background: #070b16; color: #fff; font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; overflow: hidden; }
@@ -112,9 +112,18 @@
     <div class="info"><div class="nm">Canlı yayında otomatik puan</div><div class="fn" style="white-space:normal">Hediye gelmese de yarış hareketli kalır. Ekranda "🤖 otomatik" diye görünür; gerçek hediyeler ve puanlar aynen sayılır.</div></div>
     <input type="checkbox" id="auto" style="width:24px;height:24px;flex:none">
   </label>
+  <div class="mrow">
+    <div class="info"><div class="nm">Otomatik puan hızı</div></div>
+    <select id="aspeed" style="font-size:14px;padding:8px;border-radius:9px;background:#2a3654;color:#fff;border:0">
+      <option value="1500">Normal</option>
+      <option value="700">Hızlı</option>
+      <option value="350">Çok hızlı</option>
+      <option value="150">Uçuş 🚀</option>
+    </select>
+  </div>
   <button class="bigbtn" id="go">Başlat</button>
   <button class="bigbtn" id="demo">Deneme modu (sahte hediyeler)</button>
-  <div style="font-size:11px;color:#5c6680;margin-top:4px">Sürüm: 8 Aralık · otomatik puan</div>
+  <div style="font-size:11px;color:#5c6680;margin-top:4px">Sürüm: 10 Aralık · hızlı otomatik puan</div>
 </div></div>
 
 <script>
@@ -601,13 +610,14 @@ function connect(user) {
 let autoTimer = null, autoCount = 0;
 function startAuto() { // açıkça "otomatik" etiketli puanlar: sahte kişi ya da sahte hediye yok
   clearInterval(autoTimer);
+  const ms = +($('#aspeed').value || 350);
   $('#rule').textContent = `❤️ ${likePer} beğeni = 1 puan · yoruma takımını yaz · 🤖 otomatik puan açık`;
   autoTimer = setInterval(() => {
     const t = Math.random() < 0.5 ? weakestTeam() : teams[Math.floor(Math.random() * teams.length)];
     const n = 1 + Math.floor(Math.random() * 2);
-    if (++autoCount % 6 === 0) feed(`🤖 otomatik: ${flagText(t)} ${t.ad} +${n}`);
+    if (++autoCount % Math.max(6, Math.round(9000 / ms)) === 0) feed(`🤖 otomatik: ${flagText(t)} ${t.ad} +${n}`);
     addPoints(t, n);
-  }, 1500);
+  }, ms);
 }
 function startDemo() {
   setStatus('deneme modu');
@@ -625,6 +635,8 @@ $('#user').value = store.get('yaris-user') || '';
 const amode = $('#amode'), boost = $('#boost');
 $('#auto').checked = store.get('yaris-auto') === '1';
 $('#auto').onchange = () => store.set('yaris-auto', $('#auto').checked ? '1' : '0');
+$('#aspeed').value = store.get('yaris-aspeed') || '350';
+$('#aspeed').onchange = () => store.set('yaris-aspeed', $('#aspeed').value);
 amode.value = store.get('yaris-amode') || 'ambient';
 boost.value = store.get('yaris-boost') || '2';
 const modeTexts = { ambient: 'TikTok yayınıyla birlikte çalar. Sessiz modu kapat.', playback: 'Daha yüksek çalar; yayın başlayınca kesilirse "Karışık"a dön.' };
