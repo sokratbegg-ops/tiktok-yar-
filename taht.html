@@ -56,16 +56,18 @@
   #banner small { display: block; font-size: 13px; font-weight: 700; opacity: .8; margin-top: 2px; }
   #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-  #bottom { display: flex; gap: 8px; padding: 6px 0 4px; height: 108px; }
+  #bottom { display: flex; gap: 8px; padding: 6px 0 4px; height: 118px; }
   .giftcard { display: flex; align-items: center; gap: 8px; border-radius: 16px; font-weight: 900; box-shadow: 0 8px 24px #000a; }
   .giftcard .ic { width: 46px; height: 46px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; overflow: hidden; flex: none; }
   .giftcard .ic img { width: 100%; height: 100%; object-fit: contain; }
-  #kralCard { position: absolute; right: -4px; top: 6%; z-index: 7; flex-direction: column; gap: 4px; padding: 10px 8px; width: 84px; text-align: center;
+  #sideCards { position: absolute; right: -4px; top: 4%; z-index: 7; display: flex; flex-direction: column; gap: 12px; }
+  #kralCard, #darbeCard { flex-direction: column; gap: 4px; padding: 10px 8px; width: 86px; text-align: center; }
+  #kralCard {
               background: linear-gradient(180deg, #ffe680, #ff9a00); color: #2a1200; animation: pulse 1.6s ease-in-out infinite; }
   #kralCard .t1 { font-size: 15px; line-height: 1.05; } #kralCard .t2 { font-size: 11px; font-weight: 800; opacity: .85; }
   @keyframes pulse { 50% { transform: scale(1.05); } }
-  #darbeCard { margin: 4px 0 2px; padding: 8px 12px; background: linear-gradient(90deg, #7a0018, #d4002e); color: #fff; border: 2px solid #ff6b81; }
-  #darbeCard .txt { flex: 1; } #darbeCard .t1 { font-size: 18px; } #darbeCard .t2 { font-size: 12px; font-weight: 700; opacity: .9; }
+  #darbeCard { background: linear-gradient(180deg, #ff4060, #a8001f); color: #fff; border: 2px solid #ff8a9c; animation: pulse 1.6s ease-in-out .8s infinite; }
+  #darbeCard .t1 { font-size: 15px; line-height: 1.05; } #darbeCard .t2 { font-size: 11px; font-weight: 800; opacity: .9; }
   .shake { animation: shake .5s; }
   @keyframes shake { 20% { transform: translate(-8px, 4px) rotate(-1deg); } 40% { transform: translate(8px, -4px) rotate(1deg); } 60% { transform: translate(-6px, 2px); } 80% { transform: translate(5px, -2px); } }
   .sword { position: fixed; z-index: 11; font-size: 90px; pointer-events: none; animation: sword .8s ease-in forwards; }
@@ -112,7 +114,10 @@
   </header>
   <div id="stage">
     <div id="rays"></div>
-    <div class="giftcard" id="kralCard"><div class="ic" id="kralIc"><img src="gul.png" alt=""></div><div class="t1">KRAL<br>OL</div><div class="t2"><span id="kralAd">Gül</span> at</div></div>
+    <div id="sideCards">
+      <div class="giftcard" id="kralCard"><div class="ic" id="kralIc"><img src="gul.png" alt=""></div><div class="t1">👑 KRAL<br>OL</div><div class="t2"><span id="kralAd">Gül</span> at</div></div>
+      <div class="giftcard" id="darbeCard"><div class="ic" id="darbeIc"><img src="tiktok.png" alt=""></div><div class="t1">⚔️ DARBE<br>YAP</div><div class="t2"><span id="darbeAd">TikTok</span> at</div></div>
+    </div>
     <div id="throneWrap">
       <svg id="throne" viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -153,7 +158,6 @@
       <div id="kname"><div class="n" id="kn">Taht boş!</div><div class="t" id="kt">🌹 Gül atan oturur</div><div class="g" id="kg"></div></div>
     </div>
   </div>
-  <div class="giftcard" id="darbeCard"><div class="ic" id="darbeIc"><img src="tiktok.png" alt=""></div><div class="txt"><div class="t1">⚔️ DARBE YAP</div><div class="t2"><span id="darbeAd">TikTok</span> at → kralı tahttan indir!</div></div></div>
   <div id="bottom">
     <div id="records"><h3>🏆 En uzun saltanatlar</h3><ol id="rlist"></ol></div>
     <div id="feedBox"><h3>🎁 Son olanlar</h3><div id="feed"></div></div>
