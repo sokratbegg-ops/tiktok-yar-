@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Krallıklar Savaşı</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #0d0a06; color: #fff; font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; }
+  #app { height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom);
+         background: radial-gradient(120% 80% at 50% 35%, #2b2112 0%, #140f08 60%, #0a0704 100%); }
+  header { text-align: center; padding: 10px 4px 4px; }
+  header h1 { font-size: 23px; font-weight: 900; letter-spacing: .5px; background: linear-gradient(180deg, #fff3c4, #f2b134 60%, #a8640a);
+              -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 5px #000b); }
+  .rules { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .rules span { font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 20px; background: #ffffff14; border: 1px solid #ffffff22; }
+  .rules span b { color: #ffd27a; }
+  #status { display: inline-block; margin-top: 5px; font-size: 10.5px; padding: 2px 8px; border-radius: 20px; background: #ffffff14; color: #c8b89a; }
+  #status.ok { background: #16a34a33; color: #4ade80; } #status.bad { background: #dc262633; color: #f87171; }
+  #mapWrap { position: relative; flex: 1; min-height: 0; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #banner { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.6); opacity: 0; z-index: 20; width: 92%;
+            background: linear-gradient(135deg, #ffe07a, #ff8a00); color: #2a1200; font-weight: 900; font-size: 19px; line-height: 1.25;
+            padding: 10px 14px; border-radius: 16px; text-align: center; box-shadow: 0 10px 40px #000a; pointer-events: none; transition: all .3s cubic-bezier(.2,1.4,.4,1); }
+  #banner small { display: block; font-size: 12.5px; font-weight: 700; opacity: .85; margin-top: 2px; }
+  #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #banner.war { background: linear-gradient(135deg, #ff5a5a, #b0001e); color: #fff; }
+  #bottom { display: flex; gap: 6px; height: 128px; padding: 4px 0 2px; }
+  .panel { background: #00000066; border: 1px solid #f2b13433; border-radius: 12px; padding: 6px 8px; font-size: 12px; overflow: hidden; }
+  .panel h3 { font-size: 11.5px; color: #ffd27a; margin-bottom: 3px; }
+  #board { flex: 1.1; } #feedBox { flex: 1; }
+  #board li { list-style: none; display: flex; align-items: center; gap: 5px; padding: 1px 0; }
+  #board .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  #board .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  #board .st { font-size: 11px; opacity: .85; white-space: nowrap; }
+  #feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .92; animation: fin .3s; }
+  @keyframes fin { from { opacity: 0; transform: translateY(6px); } }
+  #tools { position: fixed; left: 4px; top: 40%; z-index: 15; display: flex; flex-direction: column; gap: 6px; opacity: .3; }
+  #tools button { background: #ffffff22; color: #fff; border: 0; border-radius: 10px; font-size: 14px; width: 32px; height: 32px; }
+  #unmute { display: none; position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 150px); transform: translateX(-50%); z-index: 25;
+            background: #fe2c55; color: #fff; border: 0; border-radius: 30px; padding: 14px 22px; font-size: 16px; font-weight: 800; box-shadow: 0 8px 30px #000a; }
+  #start { position: fixed; inset: 0; z-index: 30; background: #0d0a06f5; display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; }
+  #start .card { width: 100%; max-width: 380px; background: #1f170c; border-radius: 22px; padding: 20px; text-align: center; border: 1px solid #f2b13444; }
+  #start h2 { font-size: 23px; margin-bottom: 6px; }
+  #start p { font-size: 13px; color: #c8b89a; margin-bottom: 12px; line-height: 1.45; text-align: left; }
+  #start input[type=text] { width: 100%; font-size: 17px; padding: 13px; border-radius: 12px; border: 1px solid #4a3a20; background: #120d06; color: #fff; margin-bottom: 10px; }
+  .bigbtn { width: 100%; font-size: 17px; font-weight: 800; padding: 13px; border-radius: 12px; border: 0; margin-bottom: 9px; color: #fff; }
+  #go { background: linear-gradient(180deg, #ffcf3d, #e07b00); color: #2a1200; }
+  #demo { background: #ffffff18; }
+  .links a { display: inline-block; color: #c8b89a; font-size: 13px; margin: 2px 8px; }
+  .mrow { display: flex; align-items: center; gap: 8px; background: #120d06; border-radius: 12px; padding: 10px; margin-bottom: 8px; text-align: left; flex-wrap: wrap; }
+  .mrow .nm { font-weight: 800; font-size: 14px; } .mrow .fn { font-size: 11px; color: #c8b89a; } .mrow .info { flex: 1; min-width: 0; }
+  .mrow label.btn, .mrow button { flex: none; font-size: 13px; font-weight: 700; padding: 8px 10px; border-radius: 9px; background: #4a3a20; color: #fff; border: 0; }
+  .mrow input[type=file] { display: none; }
+  .mrow select { font-size: 14px; padding: 8px; border-radius: 9px; background: #4a3a20; color: #fff; border: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>⚔️ KRALLIKLAR SAVAŞI ⚔️</h1>
+    <div class="rules">
+      <span>Yoruma <b>katıl</b> yaz → krallık kur</span>
+      <span><b>saldır 7</b> → 7. bölgeye saldır</span>
+      <span>🎁 1 coin = <b>5 asker</b></span>
+      <span>❤️ 20 beğeni = <b>1 asker</b></span>
+    </div>
+    <div id="status">bağlanmadı</div>
+  </header>
+  <div id="mapWrap"><canvas id="map"></canvas></div>
+  <div id="bottom">
+    <div class="panel" id="board"><h3>👑 En büyük krallıklar</h3><ol id="blist"></ol></div>
+    <div class="panel" id="feedBox"><h3>📜 Savaş haberleri</h3><div id="feed"></div></div>
+  </div>
+</div>
+<div id="banner"></div>
+<button id="unmute">🔊 Ses kapandı — açmak için dokun</button>
+<div id="tools"><button id="mute">🔊</button><button id="reset">⟲</button><button id="back">⚙︎</button></div>
+
+<div id="start"><div class="card">
+  <h2>⚔️ Krallıklar Savaşı</h2>
+  <p>• İzleyici yoruma <b>katıl</b> yazınca haritada boş bir bölge alır ve 10 askerle krallığını kurar.<br>
+     • Yoruma <b>saldır 7</b> (ya da sadece <b>7</b>) yazan, en güçlü bölgesinden 7 numaralı bölgeye saldırır. Askeri çok olan kazanır, bölgeyi alır.<br>
+     • Her hediye coin başına <b>5 asker</b> getirir; beğeniler de asker toplar.<br>
+     • Harita kaydedilir, sonraki yayında kaldığı yerden devam eder.</p>
+  <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <div class="mrow">
+    <div class="info"><div class="nm">Müzik</div><div class="fn" id="mfn">yükleniyor…</div></div>
+    <label class="btn">🎵 Seç<input type="file" id="mfile" accept="audio/*,.mp3,.m4a,.wav,.aac"></label>
+    <button id="mdel" style="display:none">✕</button>
+  </div>
+  <div class="mrow">
+    <div class="info"><div class="nm">Ses modu</div></div>
+    <select id="amode"><option value="ambient">Karışık</option><option value="playback">Güçlü</option></select>
+    <div style="width:100%;display:flex;align-items:center;gap:8px;margin-top:4px">
+      <span style="font-size:12px;color:#c8b89a">Ses gücü</span><input type="range" id="boost" min="1" max="3" step="0.25" style="flex:1"><b id="boostV" style="font-size:12px"></b>
+    </div>
+  </div>
+  <button class="bigbtn" id="go">⚔️ Başlat</button>
+  <button class="bigbtn" id="demo">Deneme modu (sahte oyuncular, sadece test için)</button>
+  <div class="links"><a href="./">🏁 Yarış</a><a href="taht.html">👑 Taht</a></div>
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ASKER_COIN = 5, BEGENI_ASKER = 20, BASLANGIC = 10;
+
+// ================= Harita (altıgen bölgeler) =================
+const COLS = 5, ROWS = 6;
+let regions = [];   // { id, c, r, owner: key|null, army }
+let players = {};   // key -> { key, name, foto, hue, likes }
+function newMap() {
+  regions = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+    regions.push({ id: regions.length + 1, c, r, owner: null, army: 5 + Math.floor(Math.random() * 12) });
+  players = {};
+}
+function neighbors(g) {
+  const odd = g.r % 2 === 1;
+  const d = odd ? [[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]] : [[1,0],[-1,0],[-1,-1],[0,-1],[-1,1],[0,1]];
+  return d.map(([dc, dr]) => regions.find(x => x.c === g.c + dc && x.r === g.r + dr)).filter(Boolean);
+}
+let streamer = '';
+const saveKey = () => 'krallik-' + (streamer || 'demo');
+function save() { if (!streamer) return; store.set(saveKey(), JSON.stringify({ regions, players })); }
+function load() {
+  try { const v = JSON.parse(store.get(saveKey()) || 'null'); if (v && v.regions && v.regions.length === COLS * ROWS) { regions = v.regions; players = v.players || {}; return; } } catch {}
+  newMap();
+}
+
+// ================= Oyuncular =================
+function hueFor(key) { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
+const color = (p, l = 50) => `hsl(${p.hue},75%,${l}%)`;
+const imgCache = {};
+function photo(p) {
+  if (!p.foto) return null;
+  if (!imgCache[p.foto]) { const im = new Image(); im.src = p.foto; imgCache[p.foto] = im; }
+  const im = imgCache[p.foto]; return im.complete && im.naturalWidth ? im : null;
+}
+function ensurePlayer(e) {
+  const key = e.uid || e.kullanici;
+  if (!players[key]) players[key] = { key, name: e.kullanici || key, foto: e.foto || '', hue: hueFor(key), likes: 0 };
+  else { if (e.foto) players[key].foto = e.foto; if (e.kullanici) players[key].name = e.kullanici; }
+  return players[key];
+}
+const owned = key => regions.filter(g => g.owner === key);
+function join(e, silent) {
+  const p = ensurePlayer(e);
+  if (owned(p.key).length) { if (!silent) feed(`🏰 ${p.name} zaten bir krallığa sahip`); return owned(p.key)[0]; }
+  const free = regions.filter(g => !g.owner);
+  if (!free.length) { feed(`⚠️ ${p.name}: harita dolu! Bir bölgeye saldırarak gir: "saldır 7"`); return null; }
+  // mümkünse komşuları da boş olan bir bölge seç
+  free.sort((a, b) => neighbors(b).filter(n => !n.owner).length - neighbors(a).filter(n => !n.owner).length);
+  const g = free[Math.floor(Math.random() * Math.min(4, free.length))];
+  g.owner = p.key; g.army = Math.max(g.army, BASLANGIC);
+  pulse(g, '#ffffff'); fanfare(true);
+  feed(`🏰 ${p.name} ${g.id}. bölgede krallığını kurdu`);
+  showBanner(`🏰 ${esc(p.name)} krallığını kurdu!`, `${g.id}. bölge · ${g.army} asker`);
+  save(); return g;
+}
+function strongest(key) { return owned(key).sort((a, b) => b.army - a.army)[0]; }
+function addArmy(e, n, why) {
+  const p = ensurePlayer(e);
+  let g = strongest(p.key) || join(e, true);
+  if (!g) { // harita doluysa: en zayıf barbar/rakip bölgeye otomatik saldır
+    feed(`🎁 ${p.name}: ${n} asker toplandı ama toprağı yok`); return;
+  }
+  g.army += n; floatText(g, `+${n}`, '#7dff6b');
+  feed(`${why} ${p.name} → ${g.id}. bölgeye +${n} asker`);
+  save();
+}
+
+// ================= Savaş =================
+function attack(e, targetId) {
+  const p = ensurePlayer(e);
+  const tgt = regions.find(g => g.id === targetId);
+  if (!tgt) return;
+  if (tgt.owner === p.key) { feed(`🛡️ ${p.name}: ${targetId}. bölge zaten senin`); return; }
+  let mine = owned(p.key);
+  if (!mine.length) { const g = join(e, true); if (!g) return; mine = [g]; }
+  // önce komşu bölgelerden, yoksa en güçlü bölgeden saldır
+  const adj = mine.filter(m => neighbors(m).includes(tgt)).sort((a, b) => b.army - a.army)[0];
+  const src = adj || mine.sort((a, b) => b.army - a.army)[0];
+  if (src.army < 2) { feed(`😩 ${p.name}: saldıracak asker yok, hediye at!`); return; }
+  const sent = src.army - 1; src.army = 1;
+  const def = tgt.army, defName = tgt.owner ? players[tgt.owner]?.name : 'Barbarlar';
+  const atkPow = sent * (0.85 + Math.random() * 0.3), defPow = def * (0.9 + Math.random() * 0.3) * (adj ? 1 : 1.25); // uzaktan saldırı daha zor
+  launch(src, tgt, p);
+  setTimeout(() => {
+    if (atkPow > defPow) {
+      const left = Math.max(1, Math.round(sent - def * (defPow / atkPow) * 0.9));
+      const oldOwner = tgt.owner;
+      tgt.owner = p.key; tgt.army = left;
+      pulse(tgt, color(p, 60)); crash(); fanfare(false);
+      showBanner(`⚔️ ${esc(p.name)} ${tgt.id}. bölgeyi aldı!`, `${sent} asker vs ${def} ${esc(defName)} · ${left} asker kaldı`, true);
+      feed(`⚔️ ${p.name} ${tgt.id}. bölgeyi ${defName}'dan aldı`);
+      if (oldOwner && !owned(oldOwner).length) { const o = players[oldOwner]; feed(`💀 ${o?.name || '?'} krallığını kaybetti`); showBanner(`💀 ${esc(o?.name)} yok oldu!`, `${esc(p.name)} tarafından fethedildi`, true); }
+    } else {
+      const lost = Math.min(def - 1, Math.round(sent * (atkPow / defPow) * 0.9));
+      tgt.army = Math.max(1, def - lost);
+      pulse(tgt, '#ff4d4d'); crash();
+      floatText(tgt, `-${lost}`, '#ff6b6b');
+      feed(`🛡️ ${defName} ${tgt.id}. bölgeyi savundu (${p.name} ${sent} askerini kaybetti)`);
+      showBanner(`🛡️ ${esc(defName)} savundu!`, `${esc(p.name)}'ın ${sent} askeri yenildi`, true);
+    }
+    save(); renderBoard();
+  }, 900);
+}
+
+// ================= Çizim =================
+const cv = $('#map'), cx = cv.getContext('2d'); let W = 0, H = 0, R = 30, OX = 0, OY = 0;
+const DPR = Math.min(devicePixelRatio || 1, 1.5);
+function layout() {
+  const r = $('#mapWrap').getBoundingClientRect(); W = r.width; H = r.height;
+  cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  R = Math.min(W / ((COLS + 0.5) * Math.sqrt(3)), H / (ROWS * 1.5 + 0.5)) * 0.98;
+  const mw = (COLS + 0.5) * Math.sqrt(3) * R, mh = (ROWS * 1.5 + 0.5) * R;
+  OX = (W - mw) / 2 + Math.sqrt(3) * R / 2; OY = (H - mh) / 2 + R;
+}
+addEventListener('resize', layout);
+const center = g => ({ x: OX + g.c * Math.sqrt(3) * R + (g.r % 2 ? Math.sqrt(3) * R / 2 : 0), y: OY + g.r * 1.5 * R });
+function hexPath(x, y, r) { cx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); cx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); } cx.closePath(); }
+const effects = []; // {type, g, t0, ...}
+function pulse(g, col) { effects.push({ type: 'pulse', g, col, t0: performance.now() }); }
+function floatText(g, txt, col) { effects.push({ type: 'txt', g, txt, col, t0: performance.now() }); }
+function launch(a, b, p) { effects.push({ type: 'arrow', a, b, col: color(p, 60), t0: performance.now() }); }
+// arazi dokusu (bir kere)
+let lastDraw = 0;
+function draw(now) {
+  requestAnimationFrame(draw);
+  if (!W || now - lastDraw < 31 || document.hidden) return; // ~30 kare: daha az ısınma
+  lastDraw = now;
+  cx.clearRect(0, 0, W, H);
+  for (const g of regions) {
+    const { x, y } = center(g), p = g.owner ? players[g.owner] : null;
+    hexPath(x, y, R * 0.96);
+    if (p) { const gr = cx.createLinearGradient(x, y - R, x, y + R); gr.addColorStop(0, color(p, 58)); gr.addColorStop(1, color(p, 36)); cx.fillStyle = gr; }
+    else { cx.fillStyle = (g.c + g.r) % 3 === 0 ? '#3d4a24' : (g.c * g.r) % 4 === 1 ? '#5a4a2a' : '#4a5a2a'; }
+    cx.fill();
+    cx.lineWidth = p ? 2.5 : 1.5; cx.strokeStyle = p ? color(p, 78) : '#00000066'; cx.stroke();
+    // bölge numarası
+    cx.fillStyle = '#ffffffcc'; cx.font = `800 ${R * 0.3}px -apple-system, system-ui`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(g.id, x, y - R * 0.6);
+    if (p) { // sahibinin foto/baş harfi
+      const im = photo(p), rr = R * 0.32;
+      cx.save(); cx.beginPath(); cx.arc(x, y - R * 0.08, rr, 0, 7); cx.closePath();
+      if (im) { cx.clip(); cx.drawImage(im, x - rr, y - R * 0.08 - rr, rr * 2, rr * 2); }
+      else { cx.fillStyle = color(p, 25); cx.fill(); cx.fillStyle = '#fff'; cx.font = `900 ${rr * 1.1}px -apple-system, system-ui`; cx.fillText((p.name || '?').charAt(0).toUpperCase(), x, y - R * 0.06); }
+      cx.restore();
+      cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.beginPath(); cx.arc(x, y - R * 0.08, rr, 0, 7); cx.stroke();
+    } else { cx.font = `${R * 0.42}px sans-serif`; cx.fillText('⛺', x, y - R * 0.06); }
+    // asker sayısı
+    const t = '⚔' + g.army; cx.font = `900 ${R * 0.34}px -apple-system, system-ui`;
+    const tw = cx.measureText(t).width + 8;
+    cx.fillStyle = '#000000aa'; cx.beginPath(); cx.roundRect ? cx.roundRect(x - tw / 2, y + R * 0.32, tw, R * 0.42, 6) : cx.rect(x - tw / 2, y + R * 0.32, tw, R * 0.42); cx.fill();
+    cx.fillStyle = '#fff'; cx.fillText(t, x, y + R * 0.54);
+  }
+  // efektler
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const e = effects[i], k = (now - e.t0) / 1000;
+    if (e.type === 'pulse') { if (k > 0.9) { effects.splice(i, 1); continue; }
+      const { x, y } = center(e.g); hexPath(x, y, R * (0.96 + k * 0.5)); cx.lineWidth = 5 * (1 - k); cx.strokeStyle = e.col; cx.globalAlpha = 1 - k; cx.stroke(); cx.globalAlpha = 1; }
+    else if (e.type === 'txt') { if (k > 1.3) { effects.splice(i, 1); continue; }
+      const { x, y } = center(e.g); cx.globalAlpha = 1 - k / 1.3; cx.fillStyle = e.col; cx.font = `900 ${R * 0.5}px -apple-system, system-ui`;
+      cx.fillText(e.txt, x, y - R * 0.2 - k * R * 0.8); cx.globalAlpha = 1; }
+    else if (e.type === 'arrow') { if (k > 1.1) { effects.splice(i, 1); continue; }
+      const a = center(e.a), b = center(e.b), q = Math.min(1, k / 0.85);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.3;
+      cx.strokeStyle = e.col; cx.lineWidth = 4; cx.setLineDash([10, 8]); cx.lineDashOffset = -k * 60;
+      cx.beginPath(); cx.moveTo(a.x, a.y); cx.quadraticCurveTo(mx, my, b.x, b.y); cx.stroke(); cx.setLineDash([]);
+      const px = (1 - q) * (1 - q) * a.x + 2 * (1 - q) * q * mx + q * q * b.x, py = (1 - q) * (1 - q) * a.y + 2 * (1 - q) * q * my + q * q * b.y;
+      cx.font = `${R * 0.7}px sans-serif`; cx.fillText('⚔️', px, py); }
+  }
+}
+
+function renderBoard() {
+  const list = Object.values(players).map(p => ({ p, n: owned(p.key).length, a: owned(p.key).reduce((s, g) => s + g.army, 0) }))
+    .filter(x => x.n > 0).sort((a, b) => b.n - a.n || b.a - a.a).slice(0, 5);
+  $('#blist').innerHTML = list.map((x, i) => `<li><span>${['🥇','🥈','🥉','4.','5.'][i]}</span><span class="dot" style="background:${color(x.p)}"></span><span class="nm">${esc(x.p.name)}</span><span class="st">🏰${x.n} ⚔${x.a}</span></li>`).join('')
+    || '<li style="opacity:.6">Henüz krallık yok — yoruma "katıl" yaz!</li>';
+}
+setInterval(renderBoard, 1000);
+let bannerT;
+function showBanner(html, sub, war) {
+  const b = $('#banner'); b.innerHTML = html + (sub ? `<small>${sub}</small>` : ''); b.classList.toggle('war', !!war); b.classList.add('show');
+  clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 2400);
+}
+function feed(t) { const f = $('#feed'), d = document.createElement('div'); d.textContent = t; f.appendChild(d); while (f.children.length > 6) f.firstChild.remove(); }
+
+// ================= Ses =================
+const DB = {
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('yaris', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('m').objectStore('m').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch { return null; } },
+  async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('m', 'readwrite'); tx.objectStore('m').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch {} },
+  async del(k) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('m', 'readwrite'); tx.objectStore('m').delete(k); tx.oncomplete = res; tx.onerror = res; }); } catch {} },
+};
+let ctx = null, master = null, started = false, muted = false, musicBuf = null, musicSrc = null, war = null;
+const amode = $('#amode'), boost = $('#boost');
+amode.value = store.get('yaris-amode') || 'ambient'; boost.value = store.get('yaris-boost') || '2';
+const showB = () => $('#boostV').textContent = 'x' + boost.value; showB();
+amode.onchange = () => store.set('yaris-amode', amode.value);
+boost.oninput = () => { store.set('yaris-boost', boost.value); showB(); if (master) master.gain.value = +boost.value; };
+function initAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = amode.value;
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain();
+      const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.ratio.value = 12; master.connect(c); c.connect(ctx.destination); }
+    master.gain.value = +boost.value;
+    const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0);
+    ctx.resume(); ctx.onstatechange = () => setTimeout(checkAudio, 200);
+  } catch {}
+}
+function tone(f, at, dur, type, vol, dest) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + dur); o.connect(g); g.connect(dest || master); o.start(at); o.stop(at + dur + .02); }
+function fanfare(small) { if (!ctx || muted) return; const t = ctx.currentTime, n = small ? [659, 880] : [523, 659, 784, 1047];
+  n.forEach((f, i) => { tone(f, t + i * .1, .25, 'sawtooth', .13); tone(f / 2, t + i * .1, .25, 'square', .06); }); }
+let noiseBuf = null;
+function crash() { if (!ctx || muted) return; const t = ctx.currentTime;
+  if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(35, t + .5);
+  g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(g); g.connect(master); o.start(t); o.stop(t + .65);
+  const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 2500; ng.gain.value = .4;
+  n.buffer = noiseBuf; n.connect(hp); hp.connect(ng); ng.connect(master); n.start(t); }
+// Oyunun kendi bestesi: savaş davulları (telifsiz)
+function startWar() {
+  const out = ctx.createGain(); out.gain.value = .5; out.connect(master);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; lp.connect(out);
+  const nb = ctx.createBuffer(1, ctx.sampleRate * .4, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const E = 60 / 110 / 2, A2 = 110, f = st => A2 * Math.pow(2, st / 12);
+  const chords = [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], roots = [-12, -16, -14, -17];
+  const mel = [[12, null, 15, 12, 19, null, 17, 15], [12, null, null, 10, 12, null, 8, null], [10, null, 14, 10, 17, null, 15, 14], [11, null, 14, 17, 19, null, null, null]];
+  const v = (fr, at, dur, type, vol, dest, att = .01) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = fr;
+    g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + att); g.gain.exponentialRampToValueAtTime(.0001, at + dur); o.connect(g); g.connect(dest); o.start(at); o.stop(at + dur + .05); };
+  const drum = (at, fr, vol) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(fr, at); o.frequency.exponentialRampToValueAtTime(fr * .35, at + .3);
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + .4); o.connect(g); g.connect(out); o.start(at); o.stop(at + .45); };
+  const snare = (at, vol) => { const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 1500;
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + .15); n.connect(bp); bp.connect(g); g.connect(out); n.start(at); n.stop(at + .2); };
+  let step = 0, next = ctx.currentTime + .1;
+  const timer = setInterval(() => { while (next < ctx.currentTime + .2) {
+    const bar = Math.floor(step / 8) % 4, s8 = step % 8, t = next;
+    if (s8 === 0) chords[bar].forEach(st => v(f(st + 12), t, E * 8, 'sawtooth', .035, lp, .3));
+    v(f(roots[bar] + 12), t, E * .9, 'triangle', .22, out);
+    if (s8 === 0 || s8 === 3 || s8 === 4 || s8 === 6) drum(t, 90, .8);
+    if (s8 === 2 || s8 === 6) snare(t, .3); if (s8 === 7) snare(t, .18);
+    const m = mel[bar][s8]; if (m !== null && Math.floor(step / 32) % 2 === 1) v(f(m + 12), t, E * 1.6, 'square', .05, lp, .02);
+    step++; next += E; } }, 40);
+  return { stop() { clearInterval(timer); out.gain.setTargetAtTime(0, ctx.currentTime, .15); } };
+}
+async function loadMusic() { musicBuf = null; const v = await DB.get('krallik-muzik'); if (v && v.data) { try { musicBuf = await ctx.decodeAudioData(v.data.slice(0)); } catch {} } }
+function playMusic() { stopMusic(); if (!ctx || muted) return;
+  if (!musicBuf) { war = startWar(); return; }
+  musicSrc = ctx.createBufferSource(); musicSrc.buffer = musicBuf; musicSrc.loop = true; const g = ctx.createGain(); g.gain.value = .55; musicSrc.connect(g); g.connect(master); musicSrc.start(); }
+function stopMusic() { if (war) { war.stop(); war = null; } if (musicSrc) { try { musicSrc.stop(); } catch {} musicSrc = null; } }
+function checkAudio() { if (!ctx || !started) return; if (ctx.state === 'running') { $('#unmute').style.display = 'none'; return; }
+  ctx.resume().then(() => { if (ctx.state === 'running') { $('#unmute').style.display = 'none'; playMusic(); } else $('#unmute').style.display = 'block'; }).catch(() => $('#unmute').style.display = 'block'); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkAudio, 300); });
+setInterval(checkAudio, 3000);
+$('#unmute').onclick = () => { initAudio(); ctx.resume().then(() => { $('#unmute').style.display = 'none'; playMusic(); }); };
+document.addEventListener('touchend', () => { if (ctx && started && ctx.state !== 'running') $('#unmute').onclick(); }, { passive: true });
+const showM = n => { $('#mfn').textContent = n || 'seçilmedi → oyunun kendi savaş müziği 🥁'; $('#mdel').style.display = n ? '' : 'none'; };
+DB.get('krallik-muzik').then(v => showM(v && v.name));
+$('#mfile').onchange = async () => { const f = $('#mfile').files[0]; if (!f) return; await DB.set('krallik-muzik', { name: f.name, data: await f.arrayBuffer() }); showM(f.name); };
+$('#mdel').onclick = async () => { await DB.del('krallik-muzik'); showM(null); };
+
+// ================= Canlı yayın olayları =================
+const lc = s => String(s || '').toLocaleLowerCase('tr-TR').trim();
+function onComment(e) {
+  const t = lc(e.yorum);
+  if (/^(katıl|katil|kat[ıi]ld[ıi]m|join|ben de|bende)\b/.test(t)) { join(e); return; }
+  let m = t.match(/^(?:saldır|saldir|sald[ıi]r[ıi]|savaş|savas|atak|attack|s)\s*#?\s*(\d{1,2})\b/) || t.match(/^#?(\d{1,2})$/);
+  if (m) { const id = +m[1]; if (id >= 1 && id <= regions.length) attack(e, id); }
+}
+function onGift(e) {
+  const n = Math.max(1, (e.coin || 1) * (e.adet || 1) * ASKER_COIN);
+  addArmy(e, n, '🎁');
+}
+function onLike(e) {
+  const key = e.uid || e.kullanici; if (!owned(key).length) return; // sadece krallığı olanlar
+  const p = ensurePlayer(e); p.likes += e.adet;
+  const n = Math.floor(p.likes / BEGENI_ASKER); if (n > 0) { p.likes -= n * BEGENI_ASKER; const g = strongest(key); g.army += n; floatText(g, `+${n}`, '#ff9ab0'); save(); }
+}
+function setStatus(t, c) { const s = $('#status'); s.textContent = t; s.className = c || ''; }
+let es = null, demoTimer = null;
+function connect(user) {
+  if (es) es.close(); setStatus('bağlanıyor…');
+  es = new EventSource('events?user=' + encodeURIComponent(user));
+  es.onmessage = m => { const e = JSON.parse(m.data);
+    if (e.type === 'hediye') onGift(e); else if (e.type === 'yorum') onComment(e); else if (e.type === 'begeni') onLike(e);
+    else if (e.type === 'durum') {
+      const map = { baglaniyor: ['bağlanıyor…'], bagli: ['● canlı yayına bağlı', 'ok'], bitti: ['yayın bitti', 'bad'], koptu: ['bağlantı koptu, tekrar deneniyor…', 'bad'], limit: ['bağlantı limiti doldu, bekleniyor', 'bad'] };
+      let s = map[e.durum] || ['bağlanamadı, tekrar denenecek', 'bad'];
+      if (e.durum === 'hata' && /online/i.test(e.mesaj || '')) s = [`yayın açık değil, ${e.bekle || 30} sn sonra tekrar`, 'bad'];
+      setStatus(s[0], s[1]);
+    } };
+  es.onerror = () => setStatus('sunucuya bağlanılıyor…', 'bad');
+}
+function startDemo() {
+  setStatus('deneme modu');
+  const names = ['Ahmet', 'Zeynep', 'Mert', 'Elif', 'Burak', 'Selin', 'Can', 'Deniz'];
+  let n = 0;
+  demoTimer = setInterval(() => {
+    n++; const who = names[Math.floor(Math.random() * names.length)], e = { kullanici: who, uid: who };
+    if (n < 10 || Math.random() < 0.1) onComment({ ...e, yorum: 'katıl' });
+    else if (Math.random() < 0.35) onGift({ ...e, coin: 1, adet: 1 + Math.floor(Math.random() * 3) });
+    else onComment({ ...e, yorum: 'saldır ' + (1 + Math.floor(Math.random() * regions.length)) });
+  }, 1400);
+}
+
+// ================= Başlat =================
+$('#user').value = store.get('yaris-user') || '';
+async function begin(demo) {
+  initAudio(); started = true; $('#start').style.display = 'none';
+  streamer = demo ? '' : $('#user').value.replace(/^@/, '').trim().toLowerCase();
+  if (demo) newMap(); else load();
+  layout(); renderBoard();
+  await loadMusic(); playMusic();
+  if (demo) startDemo(); else { store.set('yaris-user', streamer); connect(streamer); }
+}
+$('#go').onclick = () => { if (!$('#user').value.trim()) { $('#user').focus(); return; } begin(false); };
+$('#demo').onclick = () => begin(true);
+$('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '🔇' : '🔊'; muted ? stopMusic() : playMusic(); };
+let resetArm = 0;
+$('#reset').onclick = () => { const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Haritayı sıfırlamak için tekrar dokun', 'tüm krallıklar silinir'); return; }
+  resetArm = 0; newMap(); save(); renderBoard(); feed('🗺️ Yeni harita!'); };
+$('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
+newMap(); layout(); renderBoard(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
