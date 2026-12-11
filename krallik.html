@@ -64,7 +64,6 @@
       <span>Yoruma <b>katıl</b> yaz → krallık kur</span>
       <span><b>saldır 7</b> → 7. bölgeye saldır</span>
       <span>🎁 1 coin = <b>5 asker</b></span>
-      <span>❤️ 20 beğeni = <b>1 asker</b></span>
     </div>
     <div id="status">bağlanmadı</div>
   </header>
@@ -82,7 +81,7 @@
   <h2>⚔️ Krallıklar Savaşı</h2>
   <p>• İzleyici yoruma <b>katıl</b> yazınca haritada boş bir bölge alır ve 10 askerle krallığını kurar.<br>
      • Yoruma <b>saldır 7</b> (ya da sadece <b>7</b>) yazan, en güçlü bölgesinden 7 numaralı bölgeye saldırır. Askeri çok olan kazanır, bölgeyi alır.<br>
-     • Her hediye coin başına <b>5 asker</b> getirir; beğeniler de asker toplar.<br>
+     • Her hediye coin başına <b>5 asker</b> getirir.<br>
      • Harita kaydedilir, sonraki yayında kaldığı yerden devam eder.</p>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="mrow">
@@ -379,7 +378,7 @@ function onGift(e) {
   addArmy(e, n, '🎁');
 }
 function onLike(e) {
-  const key = e.uid || e.kullanici; if (!owned(key).length) return; // sadece krallığı olanlar
+  return; // beğeniler asker vermiyor
   const p = ensurePlayer(e); p.likes += e.adet;
   const n = Math.floor(p.likes / BEGENI_ASKER); if (n > 0) { p.likes -= n * BEGENI_ASKER; const g = strongest(key); g.army += n; floatText(g, `+${n}`, '#ff9ab0'); save(); }
 }
