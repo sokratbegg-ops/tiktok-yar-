@@ -10,6 +10,17 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
 const SIGN_KEY = process.env.EULER_API_KEY || undefined; // isteğe bağlı
 
+// TikTok alan adları değişebiliyor: kullanıcıyı her olası alandan oku
+function who(u) {
+  u = u || {};
+  const img = x => x?.url?.[0] || x?.urlList?.[0] || x?.urls?.[0] || '';
+  return {
+    kullanici: u.nickname || u.nickName || u.uniqueId || u.displayId || '',
+    uid: u.uniqueId || u.displayId || u.secUid || (u.id != null && String(u.id) !== '0' ? String(u.id) : '') || (u.userId ? String(u.userId) : '') || u.nickname || '',
+    foto: img(u.profilePicture) || img(u.avatarThumb) || img(u.avatarMedium) || img(u.avatarLarge) || '',
+  };
+}
+
 // kullanıcı adı -> { conn, clients:Set, streaks:Map, durum }
 const rooms = new Map();
 
@@ -63,11 +74,11 @@ function connect(user, room) {
   });
 
   conn.on(WebcastEvent.GIFT, d => {
-    const g = d.giftDetails || {};
+    const g = d.giftDetails || d.gift || {};
     const knownIds = { 5655: 'Rose', 5269: 'TikTok', 6064: 'GG', 7934: 'Heart Me' };
-    const giftName = g.giftName || d.extendedGiftInfo?.name || room.giftNames?.[d.giftId] || knownIds[d.giftId] || String(d.giftId);
-    const coin = g.diamondCount || d.extendedGiftInfo?.diamond_count || 1;
-    const count = d.repeatCount || 1;
+    const giftName = g.giftName || g.name || d.giftName || d.extendedGiftInfo?.name || room.giftNames?.[d.giftId] || knownIds[d.giftId] || String(d.giftId);
+    const coin = g.diamondCount || g.diamond_count || g.diamondCnt || d.extendedGiftInfo?.diamond_count || 1;
+    const count = d.repeatCount || d.comboCount || d.groupCount || 1;
     // Seri (combo) hediyelerde sadece yeni gelen kısmı say, böylece hayvan anında ilerler
     const key = `${d.user?.userId}-${d.giftId}-${d.groupId}`;
     const before = room.streaks.get(key) || 0;
@@ -80,16 +91,15 @@ function connect(user, room) {
       send(room, 'hediye', {
         hediye: giftName, giftId: d.giftId, adet: delta, coin,
         resim: g.giftImage?.url?.[0] || g.icon?.url?.[0] || d.extendedGiftInfo?.image?.url_list?.[0] || '',
-        kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '', foto: d.user?.profilePicture?.url?.[0] || '',
+        ...who(d.user),
       });
     }
   });
 
   // Tanı: ilk birkaç yorum/beğeni mesajının ham hâlini kaydet
-  let dumped = 0;
   conn.on(ControlEvent.DECODED_DATA, (method, decoded, payload) => {
-    if (!/Chat|Like|Member|Social/.test(String(method)) || dumped >= 4) return;
-    dumped++;
+    const kind = /Like/.test(method) ? 'like' : /Gift/.test(method) ? 'gift' : null;
+    room.dumps = room.dumps || {}; if (!kind || (room.dumps[kind] = (room.dumps[kind] || 0) + 1) > 2) return;
     const nonEmpty = {};
     for (const [k, v] of Object.entries(decoded?.data || {})) {
       if (v === '' || v === 0 || v == null || (Array.isArray(v) && !v.length)) continue;
@@ -107,15 +117,16 @@ function connect(user, room) {
   });
 
   conn.on(WebcastEvent.LIKE, d => {
-    const adet = d.likeCount || 0;
+    const adet = d.likeCount || d.count || 1; // beğeni mesajı geldiyse en az 1
     room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.begeni += adet;
-    if (adet > 0) send(room, 'begeni', { adet, kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '', foto: d.user?.profilePicture?.url?.[0] || '' });
+    if (adet > 0) send(room, 'begeni', { adet, ...who(d.user) });
   });
 
   conn.on(WebcastEvent.CHAT, d => {
     room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.yorum++;
-    console.log(`[${user}] yorum (${room.clients.size} sayfa açık): ${d.user?.uniqueId || '?'}: ${JSON.stringify(String(d.comment || '').slice(0, 60))}`);
-    send(room, 'yorum', { yorum: d.comment || '', kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '', foto: d.user?.profilePicture?.url?.[0] || '' });
+    const yazi = d.content ?? d.comment ?? d.text ?? '';
+    console.log(`[${user}] yorum (${room.clients.size} sayfa açık): ${who(d.user).kullanici || '?'}: ${JSON.stringify(String(yazi).slice(0, 60))}`);
+    send(room, 'yorum', { yorum: String(yazi), ...who(d.user) });
   });
 
   conn.on(WebcastEvent.STREAM_END, () => {
