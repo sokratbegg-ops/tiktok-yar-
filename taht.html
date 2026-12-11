@@ -104,6 +104,7 @@
   .mrow input[type=file] { display: none; }
   .mrow select { font-size: 14px; padding: 8px; border-radius: 9px; background: #3d2a5c; color: #fff; border: 0; }
 </style>
+<script src="kick.js"></script>
 </head>
 <body>
 <div id="app">
@@ -172,6 +173,10 @@
 <div id="start"><div class="card">
   <h2>👑 Taht Kimin?</h2>
   <p>🌹 Gül atan tahta oturur. TikTok hediyesi atan darbe yapar ve kralı tahttan indirir. Diğer hediyeler krala alkış sayılır. En uzun süre tahtta kalanlar rekor listesine girer. Kral yorum yazarsa sözleri tahtın üstünde çıkar.</p>
+  <div style="display:flex;gap:6px;margin-bottom:10px" id="platRow">
+    <button type="button" data-p="tiktok" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #fe2c55;background:#fe2c5533;color:#fff">TikTok</button>
+    <button type="button" data-p="kick" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #53fc18;background:transparent;color:#fff">Kick</button>
+  </div>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="sec">🎵 Müzik</div>
   <div class="mrow">
@@ -484,7 +489,23 @@ function onLike(e) {
   hearts(e.adet);
 }
 function setStatus(t, c) { const s = $('#status'); s.textContent = t; s.className = c || ''; }
+
+// ---- Platform seçimi: TikTok / Kick ----
+const platform = () => store.get('yaris-platform') || 'tiktok';
+function showPlatform() {
+  document.querySelectorAll('#platRow button').forEach(b => { const on = b.dataset.p === platform(); b.style.background = on ? (b.dataset.p === 'kick' ? '#53fc1833' : '#fe2c5533') : 'transparent'; b.style.opacity = on ? 1 : .55; });
+  const u = document.getElementById('user'); u.placeholder = platform() === 'kick' ? 'Kick kanal adın' : '@kullaniciadi';
+  u.value = store.get(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user') || '';
+}
+document.querySelectorAll('#platRow button').forEach(b => b.onclick = () => {
+  const u = document.getElementById('user'); store.set(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user', u.value.replace(/^@/, '').trim());
+  store.set('yaris-platform', b.dataset.p); showPlatform(); });
 function connect(user) {
+  if (platform() === 'kick') { if (es) es.close(); store.set('yaris-kick-user', user); store.set('yaris-user', store.get('yaris-user') || '');
+    KickChat.connect(user, { status: setStatus, comment: e => onComment(e), gift: e => onGift(e) }); return; }
+  connectTikTok(user);
+}
+function connectTikTok(user) {
   if (es) es.close(); setStatus('bağlanıyor…');
   es = new EventSource('events?user=' + encodeURIComponent(user));
   es.onmessage = m => {
@@ -517,14 +538,14 @@ function startDemo() {
 }
 
 // ================= Başlat =================
-$('#user').value = store.get('yaris-user') || '';
+$('#user').value = store.get('yaris-user') || ''; showPlatform();
 async function begin(demo) {
   initAudio(); started = true;
   $('#start').style.display = 'none';
   streamer = demo ? '' : $('#user').value.replace(/^@/, '').trim().toLowerCase();
   loadRecords(); renderRecords();
   await loadMusic(); playMusic();
-  if (demo) startDemo(); else { store.set('yaris-user', streamer); connect(streamer); }
+  if (demo) startDemo(); else { if (platform() !== 'kick') store.set('yaris-user', streamer); connect(streamer); }
 }
 $('#go').onclick = () => { if (!$('#user').value.trim()) { $('#user').focus(); return; } begin(false); };
 $('#demo').onclick = () => begin(true);
@@ -535,7 +556,7 @@ $('#reset').onclick = () => {
   resetArm = 0; king = null; $('#crown').style.display = 'none'; records = []; saveRecords(); setAvatar($('#avatar'), '', '?');
   $('#kn').textContent = 'Taht boş!'; $('#kt').textContent = '🌹 Gül atan oturur'; $('#kg').textContent = ''; renderRecords();
 };
-$('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
+$('#back').onclick = () => { try { KickChat.stop(); } catch {} clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 renderRecords();
 </script>
 </body>

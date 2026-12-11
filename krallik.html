@@ -55,6 +55,7 @@
   .mrow input[type=file] { display: none; }
   .mrow select { font-size: 14px; padding: 8px; border-radius: 9px; background: #4a3a20; color: #fff; border: 0; }
 </style>
+<script src="kick.js"></script>
 </head>
 <body>
 <div id="app">
@@ -83,6 +84,10 @@
      • Yoruma <b>saldır 7</b> (ya da sadece <b>7</b>) yazan, en güçlü bölgesinden 7 numaralı bölgeye saldırır. Askeri çok olan kazanır, bölgeyi alır.<br>
      • Her hediye coin başına <b>5 asker</b> getirir.<br>
      • Harita kaydedilir, sonraki yayında kaldığı yerden devam eder.</p>
+  <div style="display:flex;gap:6px;margin-bottom:10px" id="platRow">
+    <button type="button" data-p="tiktok" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #fe2c55;background:#fe2c5533;color:#fff">TikTok</button>
+    <button type="button" data-p="kick" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #53fc18;background:transparent;color:#fff">Kick</button>
+  </div>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="mrow">
     <div class="info"><div class="nm">Müzik</div><div class="fn" id="mfn">yükleniyor…</div></div>
@@ -384,7 +389,23 @@ function onLike(e) {
 }
 function setStatus(t, c) { const s = $('#status'); s.textContent = t; s.className = c || ''; }
 let es = null, demoTimer = null;
+
+// ---- Platform seçimi: TikTok / Kick ----
+const platform = () => store.get('yaris-platform') || 'tiktok';
+function showPlatform() {
+  document.querySelectorAll('#platRow button').forEach(b => { const on = b.dataset.p === platform(); b.style.background = on ? (b.dataset.p === 'kick' ? '#53fc1833' : '#fe2c5533') : 'transparent'; b.style.opacity = on ? 1 : .55; });
+  const u = document.getElementById('user'); u.placeholder = platform() === 'kick' ? 'Kick kanal adın' : '@kullaniciadi';
+  u.value = store.get(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user') || '';
+}
+document.querySelectorAll('#platRow button').forEach(b => b.onclick = () => {
+  const u = document.getElementById('user'); store.set(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user', u.value.replace(/^@/, '').trim());
+  store.set('yaris-platform', b.dataset.p); showPlatform(); });
 function connect(user) {
+  if (platform() === 'kick') { if (es) es.close(); store.set('yaris-kick-user', user); store.set('yaris-user', store.get('yaris-user') || '');
+    KickChat.connect(user, { status: setStatus, comment: e => onComment(e), gift: e => onGift(e) }); return; }
+  connectTikTok(user);
+}
+function connectTikTok(user) {
   if (es) es.close(); setStatus('bağlanıyor…');
   es = new EventSource('events?user=' + encodeURIComponent(user));
   es.onmessage = m => { const e = JSON.parse(m.data);
@@ -410,14 +431,14 @@ function startDemo() {
 }
 
 // ================= Başlat =================
-$('#user').value = store.get('yaris-user') || '';
+$('#user').value = store.get('yaris-user') || ''; showPlatform();
 async function begin(demo) {
   initAudio(); started = true; $('#start').style.display = 'none';
   streamer = demo ? '' : $('#user').value.replace(/^@/, '').trim().toLowerCase();
   if (demo) newMap(); else load();
   layout(); renderBoard();
   await loadMusic(); playMusic();
-  if (demo) startDemo(); else { store.set('yaris-user', streamer); connect(streamer); }
+  if (demo) startDemo(); else { if (platform() !== 'kick') store.set('yaris-user', streamer); connect(streamer); }
 }
 $('#go').onclick = () => { if (!$('#user').value.trim()) { $('#user').focus(); return; } begin(false); };
 $('#demo').onclick = () => begin(true);
@@ -425,7 +446,7 @@ $('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '�
 let resetArm = 0;
 $('#reset').onclick = () => { const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Haritayı sıfırlamak için tekrar dokun', 'tüm krallıklar silinir'); return; }
   resetArm = 0; newMap(); save(); renderBoard(); feed('🗺️ Yeni harita!'); };
-$('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
+$('#back').onclick = () => { try { KickChat.stop(); } catch {} clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 newMap(); layout(); renderBoard(); requestAnimationFrame(draw);
 </script>
 </body>

@@ -3,6 +3,7 @@
 import http from 'node:http';
 import zlib from 'node:zlib';
 const libCache = {};
+const kickRooms = {};
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -164,7 +165,7 @@ function scheduleRetry(user, room, wait = 15000) {
   }, wait);
 }
 
-const files = { '/': 'index.html', '/index.html': 'index.html', '/config.js': 'config.js', '/taht': 'taht.html', '/taht.html': 'taht.html', '/krallik': 'krallik.html', '/krallik.html': 'krallik.html', '/halay': 'halay.html', '/halay.html': 'halay.html' };
+const files = { '/': 'index.html', '/index.html': 'index.html', '/config.js': 'config.js', '/taht': 'taht.html', '/taht.html': 'taht.html', '/krallik': 'krallik.html', '/krallik.html': 'krallik.html', '/halay': 'halay.html', '/halay.html': 'halay.html', '/kick.js': 'kick.js' };
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 http.createServer((req, res) => {
@@ -191,6 +192,24 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=86400' });
     return res.end(libCache[name]);
   }
+  // Kick: kanal adından sohbet odası numarasını bul
+  if (url.pathname === '/kick/chatroom') {
+    const slug = (url.searchParams.get('slug') || '').replace(/^@/, '').trim().toLowerCase();
+    if (!/^[a-z0-9_-]{2,40}$/.test(slug)) { res.writeHead(400); return res.end('geçersiz kanal adı'); }
+    if (kickRooms[slug]) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(kickRooms[slug])); }
+    fetch('https://kick.com/api/v2/channels/' + slug, { headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 'Accept': 'application/json' }, signal: AbortSignal.timeout(10000) })
+      .then(async r => {
+        const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch {}
+        if (!r.ok || !j?.chatroom?.id) { console.log(`[kick:${slug}] oda bulunamadı: HTTP ${r.status} ${txt.slice(0, 120).replace(/\s+/g, ' ')}`); res.writeHead(502); return res.end(r.status === 404 ? 'kanal yok' : 'Kick cevap vermedi (' + r.status + ')'); }
+        kickRooms[slug] = { chatroom: j.chatroom.id, channel: j.id };
+        console.log(`[kick:${slug}] sohbet odası ${j.chatroom.id}, kanal ${j.id}`);
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(kickRooms[slug]));
+      }).catch(e => { console.log(`[kick:${slug}] hata: ${e.message}`); res.writeHead(502); res.end('Kick\'e ulaşılamadı'); });
+    return;
+  }
+  // Kick: tarayıcıdan gelen tanı kayıtları (2. adım: Kicks hediyeleri)
+  if (url.pathname === '/kicklog') { console.log('[kick] ' + String(url.searchParams.get('m') || '').slice(0, 400)); res.writeHead(204); return res.end(); }
+
   // TikTok profil fotoğrafı aktarıcısı (3D yüz dokusu için; sadece TikTok resim sunucuları)
   if (url.pathname === '/img') {
     let u; try { u = new URL(url.searchParams.get('u') || ''); } catch { res.writeHead(400); return res.end(); }

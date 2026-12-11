@@ -49,6 +49,7 @@
   #loading { position: fixed; left: 50%; top: 86%; transform: translateX(-50%); z-index: 3; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px #000; white-space: nowrap; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+<script src="kick.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -80,6 +81,10 @@
      • Yoruma <b>kız</b> ya da <b>erkek</b> yazan karakterini seçer.<br>
      • Beğeniler <b>coşkuyu</b> artırır: halay da müzik de hızlanır.<br>
      • Müzik oyunun kendi bestesi olan davul-zurna havası (telifsiz).</p>
+  <div style="display:flex;gap:6px;margin-bottom:10px" id="platRow">
+    <button type="button" data-p="tiktok" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #fe2c55;background:#fe2c5533;color:#fff">TikTok</button>
+    <button type="button" data-p="kick" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #53fc18;background:transparent;color:#fff">Kick</button>
+  </div>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="mrow">
     <div class="info"><div class="nm">Müzik</div><div class="fn" id="mfn" style="font-size:11px;color:#c9b8e8">yükleniyor…</div></div>
@@ -543,7 +548,23 @@ document.addEventListener('touchend', () => { if (ctx && started && ctx.state !=
 // ===================== BAĞLANTI =====================
 function setStatus(t, c) { const s = $('#status'); s.textContent = t; s.className = c || ''; }
 let es = null, demoTimer = null;
+
+// ---- Platform seçimi: TikTok / Kick ----
+const platform = () => store.get('yaris-platform') || 'tiktok';
+function showPlatform() {
+  document.querySelectorAll('#platRow button').forEach(b => { const on = b.dataset.p === platform(); b.style.background = on ? (b.dataset.p === 'kick' ? '#53fc1833' : '#fe2c5533') : 'transparent'; b.style.opacity = on ? 1 : .55; });
+  const u = document.getElementById('user'); u.placeholder = platform() === 'kick' ? 'Kick kanal adın' : '@kullaniciadi';
+  u.value = store.get(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user') || '';
+}
+document.querySelectorAll('#platRow button').forEach(b => b.onclick = () => {
+  const u = document.getElementById('user'); store.set(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user', u.value.replace(/^@/, '').trim());
+  store.set('yaris-platform', b.dataset.p); showPlatform(); });
 function connect(user) {
+  if (platform() === 'kick') { if (es) es.close(); store.set('yaris-kick-user', user); store.set('yaris-user', store.get('yaris-user') || '');
+    KickChat.connect(user, { status: setStatus, comment: e => onComment(e), gift: e => onGift(e) }); return; }
+  connectTikTok(user);
+}
+function connectTikTok(user) {
   if (es) es.close(); setStatus('bağlanıyor…');
   es = new EventSource('events?user=' + encodeURIComponent(user));
   es.onmessage = m => { const e = JSON.parse(m.data);
@@ -566,10 +587,10 @@ function startDemo() {
     else if (n % 2) onComment({ ...e, yorum: Math.random() < .3 ? (Math.random() < .5 ? 'kız' : 'erkek') : 'halay' }); else onLike({ ...e, adet: 15 });
   }, 800);
 }
-$('#user').value = store.get('yaris-user') || '';
+$('#user').value = store.get('yaris-user') || ''; showPlatform();
 async function begin(demo) {
   initAudio(); started = true; $('#start').style.display = 'none'; await loadMusic(); playMusic();
-  if (demo) startDemo(); else { const u = $('#user').value.replace(/^@/, '').trim().toLowerCase(); store.set('yaris-user', u); connect(u); }
+  if (demo) startDemo(); else { const u = $('#user').value.replace(/^@/, '').trim().toLowerCase(); if (platform() !== 'kick') store.set('yaris-user', u); connect(u); }
 }
 $('#go').onclick = () => { if (!$('#user').value.trim()) { $('#user').focus(); return; } begin(false); };
 $('#demo').onclick = () => begin(true);
@@ -578,7 +599,7 @@ let resetArm = 0;
 $('#reset').onclick = () => { const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Sıfırlamak için tekrar dokun'); return; }
   resetArm = 0; line.forEach(d => { dancersGroup.remove(d.obj); dancersGroup.remove(d.label); }); line = []; left = 0; coins = {}; coskun = 0;
   roles = { davulcu: null, zurnaci: null, damat: null, halaybasi: null }; mendil.visible = false; };
-$('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
+$('#back').onclick = () => { try { KickChat.stop(); } catch {} clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 Object.assign(window, { onGift, onComment, onLike, stopDemo: () => clearInterval(demoTimer), lineCount: () => line.length, rolesNow: () => Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, v && v.name])) });
 resize(); $('#loading').textContent = ''; requestAnimationFrame(frame);
 </script>

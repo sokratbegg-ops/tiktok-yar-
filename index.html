@@ -77,6 +77,7 @@
   .mrow input[type=file] { display: none; }
   #modeInfo { white-space: normal; }
 </style>
+<script src="kick.js"></script>
 </head>
 <body>
 <div id="app">
@@ -91,6 +92,10 @@
 <div id="start"><div class="card">
   <h2>🏁 Yarış</h2>
   <p>Canlı yayın açacağın TikTok kullanıcı adını yaz. Yayın açıkken oyun hediyeleri otomatik sayar.</p>
+  <div style="display:flex;gap:6px;margin-bottom:10px" id="platRow">
+    <button type="button" data-p="tiktok" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #fe2c55;background:#fe2c5533;color:#fff">TikTok</button>
+    <button type="button" data-p="kick" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #53fc18;background:transparent;color:#fff">Kick</button>
+  </div>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="sec">🎵 Öne geçince çalacak müzikler</div>
   <div id="musicRows"></div>
@@ -126,7 +131,7 @@
   <a href="halay.html" style="display:block;margin:4px 0 8px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#ff6ad5,#a3108a);color:#fff;font-weight:900;text-decoration:none">🎉 Yeni oyun: Düğün Halayı</a>
   <a href="krallik.html" style="display:block;margin:4px 0 8px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#e05a3a,#8a1a0a);color:#fff;font-weight:900;text-decoration:none">⚔️ Yeni oyun: Krallıklar Savaşı</a>
   <a href="taht.html" style="display:block;margin:4px 0 8px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#ffcf3d,#ff9a00);color:#2a1200;font-weight:900;text-decoration:none">👑 Yeni oyun: Taht Kimin?</a>
-  <div style="font-size:11px;color:#5c6680;margin-top:4px">Sürüm: 10 Aralık · taht oyunu</div>
+  <div style="font-size:11px;color:#5c6680;margin-top:4px">Sürüm: 11 Aralık · Kick desteği</div>
 </div></div>
 
 <script>
@@ -591,7 +596,23 @@ function setStatus(text, cls) { const s = $('#status'); s.textContent = text; s.
 const statusText = { baglaniyor: ['bağlanıyor…'], bagli: ['● canlı yayına bağlı', 'ok'], hata: ['yayın bulunamadı, tekrar deneniyor…', 'bad'],
                      bitti: ['yayın bitti', 'bad'], koptu: ['bağlantı koptu, tekrar deneniyor…', 'bad'],
                      limit: ['bağlantı limiti doldu, 10 dk sonra tekrar denenecek', 'bad'] };
+
+// ---- Platform seçimi: TikTok / Kick ----
+const platform = () => store.get('yaris-platform') || 'tiktok';
+function showPlatform() {
+  document.querySelectorAll('#platRow button').forEach(b => { const on = b.dataset.p === platform(); b.style.background = on ? (b.dataset.p === 'kick' ? '#53fc1833' : '#fe2c5533') : 'transparent'; b.style.opacity = on ? 1 : .55; });
+  const u = document.getElementById('user'); u.placeholder = platform() === 'kick' ? 'Kick kanal adın' : '@kullaniciadi';
+  u.value = store.get(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user') || '';
+}
+document.querySelectorAll('#platRow button').forEach(b => b.onclick = () => {
+  const u = document.getElementById('user'); store.set(platform() === 'kick' ? 'yaris-kick-user' : 'yaris-user', u.value.replace(/^@/, '').trim());
+  store.set('yaris-platform', b.dataset.p); showPlatform(); });
 function connect(user) {
+  if (platform() === 'kick') { if (es) es.close(); store.set('yaris-kick-user', user); store.set('yaris-user', store.get('yaris-user') || '');
+    KickChat.connect(user, { status: setStatus, comment: e => onComment(e), gift: e => onGift(e) }); return; }
+  connectTikTok(user);
+}
+function connectTikTok(user) {
   if (es) es.close();
   setStatus('bağlanıyor…');
   es = new EventSource('events?user=' + encodeURIComponent(user));
@@ -634,7 +655,7 @@ function startDemo() {
 }
 
 // ================= Başlat =================
-$('#user').value = store.get('yaris-user') || '';
+$('#user').value = store.get('yaris-user') || ''; showPlatform();
 const amode = $('#amode'), boost = $('#boost');
 $('#auto').checked = store.get('yaris-auto') === '1';
 $('#auto').onchange = () => store.set('yaris-auto', $('#auto').checked ? '1' : '0');
@@ -673,7 +694,7 @@ async function begin(demo) {
   leader = -1; render();
   if (leader < 0) showBanner('İlk hediyeyi bekliyor… 🎁');
   if (demo) startDemo();
-  else { const u = $('#user').value.replace(/^@/, '').trim(); store.set('yaris-user', u); connect(u); if ($('#auto').checked) startAuto(); }
+  else { const u = $('#user').value.replace(/^@/, '').trim(); if (platform() !== 'kick') store.set('yaris-user', u); connect(u); if ($('#auto').checked) startAuto(); }
 }
 // iPhone başka bir uygulama (TikTok yayını) sesi alınca oyunun sesini durdurur: geri açmayı dene, olmazsa buton göster
 let started = false;
@@ -703,7 +724,7 @@ $('#reset').onclick = () => {
   const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Sıfırlamak için tekrar dokun'); return; }
   resetArm = 0; totalLikes = 0; $('#likes').textContent = '❤️ 0 beğeni'; teams.forEach(t => { t.puan = 0; t.offset = 0; t.likeBank = 0; const lk = t.lane.querySelector('.lk'); if (lk) lk.textContent = `0/${likePer}`; }); leader = -1; stopMusic(); render();
 };
-$('#back').onclick = () => { clearInterval(demoTimer); clearInterval(autoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
+$('#back').onclick = () => { try { KickChat.stop(); } catch {} clearInterval(demoTimer); clearInterval(autoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 
 sizeCanvases(); render(); requestAnimationFrame(frame);
 </script>
