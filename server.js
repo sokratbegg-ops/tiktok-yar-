@@ -162,7 +162,7 @@ function scheduleRetry(user, room, wait = 15000) {
   }, wait);
 }
 
-const files = { '/': 'index.html', '/index.html': 'index.html', '/config.js': 'config.js', '/taht': 'taht.html', '/taht.html': 'taht.html', '/krallik': 'krallik.html', '/krallik.html': 'krallik.html' };
+const files = { '/': 'index.html', '/index.html': 'index.html', '/config.js': 'config.js', '/taht': 'taht.html', '/taht.html': 'taht.html', '/krallik': 'krallik.html', '/krallik.html': 'krallik.html', '/halay': 'halay.html', '/halay.html': 'halay.html' };
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 http.createServer((req, res) => {
