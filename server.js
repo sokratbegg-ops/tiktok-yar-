@@ -85,6 +85,20 @@ function connect(user, room) {
     }
   });
 
+  // Tanı: ilk birkaç yorum/beğeni mesajının ham hâlini kaydet
+  let dumped = 0;
+  conn.on(ControlEvent.DECODED_DATA, (method, decoded, payload) => {
+    if (!/Chat|Like|Member|Social/.test(String(method)) || dumped >= 4) return;
+    dumped++;
+    const nonEmpty = {};
+    for (const [k, v] of Object.entries(decoded?.data || {})) {
+      if (v === '' || v === 0 || v == null || (Array.isArray(v) && !v.length)) continue;
+      nonEmpty[k] = typeof v === 'object' ? Object.keys(v).slice(0, 12) : v;
+    }
+    console.log(`[${user}] HAM ${method}: alanlar=${JSON.stringify(nonEmpty).slice(0, 600)}`);
+    try { console.log(`[${user}] HAM64 ${method}: ${Buffer.from(payload).toString('base64').slice(0, 1500)}`); } catch {}
+  });
+
   // Tanı: TikTok'tan gelen ham mesaj türlerini say
   conn.on(ControlEvent.RAW_DATA, (type) => {
     room.types = room.types || {};
