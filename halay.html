@@ -46,7 +46,7 @@
   .mrow { display: flex; align-items: center; gap: 8px; background: #120a20; border-radius: 12px; padding: 10px; margin-bottom: 8px; text-align: left; flex-wrap: wrap; }
   .mrow .nm { font-weight: 800; font-size: 14px; } .mrow .info { flex: 1; min-width: 0; }
   .mrow select { font-size: 14px; padding: 8px; border-radius: 9px; background: #3d2a5c; color: #fff; border: 0; }
-  #loading { position: fixed; left: 50%; top: 82%; transform: translateX(-50%); z-index: 3; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px #000; white-space: nowrap; }
+  #loading { position: fixed; left: 50%; top: 86%; transform: translateX(-50%); z-index: 3; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px #000; white-space: nowrap; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
 </head>
@@ -61,6 +61,7 @@
     <span><img src="gg.png" alt="">GG → <b>zurnacı</b></span>
     <span><img src="benisev.png" alt="">Beni Sev → <b>damat</b></span>
     <span class="t">🧣 En çok hediye → <b>halaybaşı</b></span>
+    <span class="t">👗 Yoruma <b>kız</b> / <b>erkek</b> yaz → karakterin</span>
   </div>
   <div id="status">bağlanmadı</div>
   <div id="meter"><i></i><span>🔥 COŞKU — beğen, hızlansın!</span></div>
@@ -76,6 +77,7 @@
   <p>• Yoruma <b>halay</b> ya da <b>katıl</b> yazan, ya da <b>Gül</b> atan halaya girer.<br>
      • <b>TikTok</b> atan davulcu, <b>GG</b> atan zurnacı, <b>Beni Sev</b> atan damat olur.<br>
      • En çok hediye atan <b>halaybaşı</b> olur, en önde mendil sallar.<br>
+     • Yoruma <b>kız</b> ya da <b>erkek</b> yazan karakterini seçer.<br>
      • Beğeniler <b>coşkuyu</b> artırır: halay da müzik de hızlanır.<br>
      • Müzik oyunun kendi bestesi olan davul-zurna havası (telifsiz).</p>
   <input type="text" id="user" placeholder="@kullaniciadi" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -102,130 +104,161 @@ const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ===================== 3D SAHNE =====================
+// ===================== 3D SAHNE (köy avlusu) =====================
 const canvas = $('#gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x1a0d2e, 16, 34);
-{ const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#07041a'); g.addColorStop(.6, '#2b1250'); g.addColorStop(1, '#5a2340'); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
-const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 80);
-const LOOK = new THREE.Vector3(0, 0.4, -0.2);
-function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  const dist = camera.aspect < 0.7 ? 13.5 : 9;
-  camera.position.set(0, dist * 0.6, dist); camera.lookAt(LOOK);
-  // dikey ekranda sahneyi biraz aşağı kaydır (üstte başlık var)
-  if (camera.aspect < 0.7) camera.setViewOffset(w, h, 0, -h * 0.1, w, h); else camera.clearViewOffset();
-  camera.updateProjectionMatrix();
-}
+scene.background = new THREE.Color(0x14101c);
+scene.fog = new THREE.Fog(0x14101c, 24, 46);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
+const camState = { R: 3, zoom: null, zoomT: 0 };
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  if (w / h < 0.75) camera.setViewOffset(w, h, 0, -h * 0.17, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
-scene.add(new THREE.HemisphereLight(0xffd9b0, 0x2a1640, 1.0));
-const key = new THREE.DirectionalLight(0xfff0d8, 1.7); key.position.set(4, 9, 6); key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 25 }); scene.add(key);
-const p1 = new THREE.PointLight(0xff4fa0, 18, 12, 2); p1.position.set(-4, 3, 2); scene.add(p1);
-const p2 = new THREE.PointLight(0x4fc3ff, 14, 12, 2); p2.position.set(4, 3, -2); scene.add(p2);
+scene.add(new THREE.HemisphereLight(0xfff0dc, 0x3a2c22, 1.25));
+const sun = new THREE.DirectionalLight(0xffe2b8, 1.4); sun.position.set(6, 12, 5); scene.add(sun);
+const warm = new THREE.PointLight(0xffa64d, 25, 16, 2); warm.position.set(0, 4, 0); scene.add(warm);
 
-{ const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#6b4226'; x.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#74482a' : '#623b21'; x.fillRect(0, i * 32, 512, 30); for (let k = 0; k < 4; k++) { x.fillStyle = '#00000022'; x.fillRect(((i * 97 + k * 131) % 512), i * 32, 2, 30); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 4;
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshStandardMaterial({ map: t, roughness: .65 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const grass = new THREE.Mesh(new THREE.CircleGeometry(30, 32), new THREE.MeshStandardMaterial({ color: 0x1d2a14, roughness: 1 }));
-  grass.rotation.x = -Math.PI / 2; grass.position.y = -0.01; scene.add(grass);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(6.9, 7.1, 64), new THREE.MeshBasicMaterial({ color: 0xffc83d }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.005; scene.add(ring); }
-const bulbs = [];
-{ const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a }); const bulbGeo = new THREE.SphereGeometry(0.07, 8, 6);
-  const N = 8, R = 7.3, poles = [];
-  for (let i = 0; i < N; i++) { const a = Math.PI + 0.15 + i / (N - 1) * (Math.PI - 0.3);
-    const x = Math.cos(a) * R, z = Math.sin(a) * R * 0.9 - 1; const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 4.2, 6), poleMat);
-    pole.position.set(x, 2.1, z); scene.add(pole); poles.push(new THREE.Vector3(x, 4.1, z)); }
-  for (let i = 0; i < poles.length - 1; i++) { const a = poles[i], b = poles[i + 1];
-    for (let k = 1; k < 8; k++) { const t = k / 8, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * 0.6;
-      const m = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL((i * 8 + k) * 0.07 % 1, 1, .6) })); m.position.copy(p); scene.add(m); bulbs.push(m); } } }
+const matCache = {};
+function std(color, rough = .8) { const k = color + '|' + rough; return matCache[k] || (matCache[k] = new THREE.MeshStandardMaterial({ color, roughness: rough })); }
+function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } t.anisotropy = 4; return t; }
 
-function makeLabel(text, bg = 'rgba(0,0,0,.65)', h = 0.26) {
-  const c = document.createElement('canvas'), x = c.getContext('2d'); const fs = 44; x.font = `800 ${fs}px -apple-system, system-ui, sans-serif`;
-  let t = text; while (x.measureText(t).width > 360 && t.length > 3) t = t.slice(0, -2); if (t !== text) t += '…';
-  const w = Math.ceil(x.measureText(t).width) + 36; c.width = w; c.height = 64;
-  x.font = `800 ${fs}px -apple-system, system-ui, sans-serif`; x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(0, 0, w, 64, 22) : x.rect(0, 0, w, 64); x.fill();
-  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, 34);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(h * w / 64, h, 1); s.renderOrder = 10; return s;
+// taş zemin
+{ const t = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#5b4a3c'; x.fillRect(0, 0, w, h);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const off = (r % 2) * 32; const l = 30 + ((r * 7 + c * 13) % 9);
+      x.fillStyle = `hsl(28,14%,${l}%)`; x.fillRect(c * 64 + off + 2, r * 64 + 2, 60, 60); } }, 8);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: t, roughness: .95 })); g.rotation.x = -Math.PI / 2; scene.add(g); }
+// kilim (ortada, gelin-damadın altında)
+const kilimTex = canvasTex(256, 384, (x, w, h) => {
+  x.fillStyle = '#8e1b1b'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e8c070'; x.lineWidth = 10; x.strokeRect(12, 12, w - 24, h - 24);
+  x.strokeStyle = '#1d2a5a'; x.lineWidth = 8; x.strokeRect(30, 30, w - 60, h - 60);
+  x.fillStyle = '#e8c070'; for (let k = 0; k < 3; k++) { const cy = h * (k + 1) / 4; x.beginPath(); x.moveTo(w / 2, cy - 40); x.lineTo(w / 2 + 50, cy); x.lineTo(w / 2, cy + 40); x.lineTo(w / 2 - 50, cy); x.closePath(); x.fill();
+    x.fillStyle = '#1d2a5a'; x.beginPath(); x.moveTo(w / 2, cy - 20); x.lineTo(w / 2 + 25, cy); x.lineTo(w / 2, cy + 20); x.lineTo(w / 2 - 25, cy); x.closePath(); x.fill(); x.fillStyle = '#e8c070'; }
+  x.fillStyle = '#f4ead0'; for (let k = 0; k < 12; k++) { x.fillRect(4 + k * 21, 0, 4, 8); x.fillRect(4 + k * 21, h - 8, 4, 8); } });
+const kilim = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.6), new THREE.MeshStandardMaterial({ map: kilimTex, roughness: 1 }));
+kilim.rotation.x = -Math.PI / 2; kilim.rotation.z = 0.6; kilim.position.y = 0.01; scene.add(kilim);
+// köy evleri, taş duvar, ağaçlar, bayraklar
+const env = new THREE.Group(); scene.add(env);
+function house(x, z, ry, w = 4, d = 3, h = 3, col = 0xd9c7a8) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(col, .95)); body.position.y = h / 2; g.add(body);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.75, 1.4, 4), std(0x8a3b24, .9)); roof.rotation.y = Math.PI / 4; roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); roof.position.y = h + 0.7; g.add(roof);
+  for (const wx of [-w / 4, w / 4]) { const win = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), new THREE.MeshBasicMaterial({ color: 0xffc46b })); win.position.set(wx, h * 0.62, d / 2 + 0.01); g.add(win);
+    const fr = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.85), std(0x4a2e1a)); fr.position.set(wx, h * 0.62, d / 2 + 0.005); g.add(fr); }
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.5), std(0x5a3418)); door.position.set(0, 0.75, d / 2 + 0.01); g.add(door);
+  env.add(g); return g;
 }
-function faceTexture(p) {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  x.fillStyle = '#e8b98d'; x.fillRect(0, 0, 128, 128);
-  x.fillStyle = '#2a1a10'; x.beginPath(); x.arc(44, 56, 7, 0, 7); x.arc(84, 56, 7, 0, 7); x.fill();
-  x.strokeStyle = '#2a1a10'; x.lineWidth = 5; x.beginPath(); x.moveTo(34, 42); x.lineTo(54, 40); x.moveTo(74, 40); x.lineTo(94, 42); x.stroke();
-  if (p.hue % 3 === 0) { x.fillStyle = '#2a1a10'; x.beginPath(); x.ellipse(64, 86, 22, 7, 0, 0, 7); x.fill(); }
-  x.strokeStyle = '#8a2a18'; x.lineWidth = 5; x.beginPath(); x.arc(64, 84, 16, .25, Math.PI - .25); x.stroke();
+house(-6, -9.5, 0.15, 5, 3.2, 3.3); house(1.5, -10.5, 0, 4.5, 3, 3.6, 0xe6d7bd); house(8, -8.5, -0.35, 4, 3, 3, 0xcdb894); house(-11, -3, 0.9, 4, 3, 3.1, 0xe0cfae); house(11.5, -2, -1.0, 4, 3, 3.2);
+{ const stone = std(0x8a8072, 1); for (let i = 0; i < 26; i++) { const a = Math.PI * (1.1 + i / 25 * 0.8), r = 12.5; const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9 + (i % 3) * 0.1, 0.5), stone);
+    b.position.set(Math.cos(a) * r, 0.45, Math.sin(a) * r + 2); b.rotation.y = -a + Math.PI / 2; env.add(b); } }
+function tree(x, z, s = 1) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * s, 0.22 * s, 2 * s, 7), std(0x5a3d22)); t.position.set(x, s, z); env.add(t);
+  for (const [dx, dy, dz, r] of [[0, 2.4, 0, 1.2], [0.6, 2.1, 0.3, 0.8], [-0.6, 2.2, -0.2, 0.9]]) { const f = new THREE.Mesh(new THREE.SphereGeometry(r * s, 10, 8), std(0x3f6b2e, .9)); f.position.set(x + dx * s, dy * s, z + dz * s); env.add(f); } }
+tree(-9, -6, 1.3); tree(5, -11, 1.1); tree(10.5, -6, 1.2); tree(-12, 3, 1.1);
+// üçgen bayrak zinciri
+const flagMats = [0xd7263d, 0xffffff, 0xf2b134, 0x2e86ab, 0x3cb371].map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+const flagGeo = new THREE.BufferGeometry(); flagGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.18, 0, 0, 0.18, 0, 0, 0, -0.38, 0], 3));
+function bunting(a, b, sag = 0.8) { const n = Math.round(a.distanceTo(b) / 0.5);
+  for (let k = 1; k < n; k++) { const t = k / n, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * sag; const f = new THREE.Mesh(flagGeo, flagMats[k % 5]); f.position.copy(p);
+    f.lookAt(p.x + (b.z - a.z), p.y, p.z - (b.x - a.x)); env.add(f); } }
+const polePts = [];
+for (let i = 0; i < 6; i++) { const a = Math.PI * (1.12 + i / 5 * 0.76), r = 10.5; const x = Math.cos(a) * r, z = Math.sin(a) * r + 1;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 5, 6), std(0x3a2a1a)); pole.position.set(x, 2.5, z); env.add(pole); polePts.push(new THREE.Vector3(x, 4.9, z)); }
+for (let i = 0; i < polePts.length - 1; i++) bunting(polePts[i], polePts[i + 1]);
+for (let i = 0; i < polePts.length; i += 2) bunting(polePts[i], new THREE.Vector3(0, 6.5, -1), 1.2);
+
+// ---------- yazı etiketleri ----------
+function makeLabel(text, bg = 'rgba(20,40,20,.75)', h = 0.017) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); const fs = 40; x.font = `800 ${fs}px -apple-system, system-ui, sans-serif`;
+  let t = text; while (x.measureText(t).width > 300 && t.length > 3) t = t.slice(0, -2); if (t !== text) t += '…';
+  const w = Math.ceil(x.measureText(t).width) + 30; c.width = w; c.height = 58;
+  x.font = `800 ${fs}px -apple-system, system-ui, sans-serif`; x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(0, 0, w, 58, 18) : x.rect(0, 0, w, 58); x.fill();
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, 31);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  if (p.foto) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { x.drawImage(im, 0, 0, 128, 128); tex.needsUpdate = true; }; im.src = 'img?u=' + encodeURIComponent(p.foto); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false })); s.scale.set(h * w / 58, h, 1); s.renderOrder = 10; return s; // ekranda hep aynı boy
+}
+function faceTexture(p, girl) {
+  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  x.fillStyle = p.skin; x.fillRect(0, 0, 96, 96);
+  x.fillStyle = '#fff'; x.beginPath(); x.ellipse(33, 44, 10, 12, 0, 0, 7); x.ellipse(63, 44, 10, 12, 0, 0, 7); x.fill();
+  x.fillStyle = '#2a1a10'; x.beginPath(); x.arc(35, 46, 6, 0, 7); x.arc(61, 46, 6, 0, 7); x.fill();
+  if (!girl && p.hue % 3 === 0) { x.fillStyle = '#2a1a10'; x.beginPath(); x.ellipse(48, 66, 16, 5, 0, 0, 7); x.fill(); }
+  if (girl) { x.fillStyle = '#e88a8a88'; x.beginPath(); x.arc(22, 62, 7, 0, 7); x.arc(74, 62, 7, 0, 7); x.fill(); }
+  x.strokeStyle = '#7a2a18'; x.lineWidth = 4; x.beginPath(); x.arc(48, 66, 11, .25, Math.PI - .25); x.stroke();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  if (p.foto) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { x.save(); x.beginPath(); x.arc(48, 48, 48, 0, 7); x.clip(); x.drawImage(im, 0, 0, 96, 96); x.restore(); tex.needsUpdate = true; }; im.src = 'img?u=' + encodeURIComponent(p.foto); }
   return tex;
 }
 
-const capsule = (r, len) => new THREE.CapsuleGeometry(r, len, 4, 10);
-const SKIN = new THREE.MeshStandardMaterial({ color: 0xe8b98d, roughness: .7 });
-function std(color, rough = .75) { return new THREE.MeshStandardMaterial({ color, roughness: rough }); }
-function limb(geo, mat, len) { const piv = new THREE.Group(); const m = new THREE.Mesh(geo, mat); m.position.y = -len / 2; m.castShadow = true; piv.add(m); return piv; }
+// ---------- karakter (kız / erkek) ----------
+const G = { cap: {}, sph: {} };
+const capsule = (r, len) => G.cap[r + '|' + len] || (G.cap[r + '|' + len] = new THREE.CapsuleGeometry(r, len, 3, 8));
+const sphere = (r, w = 12, h = 10) => G.sph[r] || (G.sph[r] = new THREE.SphereGeometry(r, w, h));
+const SKINS = ['#e8b98d', '#d9a37a', '#c98e62', '#f0c8a0', '#b87b52'];
+function limb(geo, mat, len) { const piv = new THREE.Group(); const m = new THREE.Mesh(geo, mat); m.position.y = -len / 2; piv.add(m); return piv; }
 function makePerson(p, kind = 'halay') {
-  const hue = p.hue / 360;
-  const shirt = std(new THREE.Color().setHSL(hue, .65, .5)), vest = std(new THREE.Color().setHSL((hue + .5) % 1, .5, .22)), pants = std(0x1a1630);
-  const sash = std(0xffc83d, .4);
+  const girl = kind === 'gelin' || (kind === 'halay' || kind === 'muzisyen') && p.cins === 'kiz';
+  const hue = p.hue / 360, skinCol = p.skin;
+  const SKIN = std(skinCol, .7);
+  const top = std(new THREE.Color().setHSL(hue, .7, girl ? .6 : .45).getHex()), accent = std(new THREE.Color().setHSL((hue + .45) % 1, .6, girl ? .35 : .22).getHex());
+  const bottom = std(girl ? new THREE.Color().setHSL((hue + .15) % 1, .6, .45).getHex() : [0x1a1630, 0x2b2b2b, 0x3a2a1a, 0x1d2f4a][p.hue % 4]);
   const root = new THREE.Group();
   const hips = new THREE.Group(); hips.position.y = 0.95; root.add(hips);
   const chest = new THREE.Group(); chest.position.y = 0.05; hips.add(chest);
   if (kind === 'gelin') {
-    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 20, 1, true), std(0xffffff, .5)); skirt.position.y = -0.4; skirt.castShadow = true; chest.add(skirt);
-    const top = new THREE.Mesh(capsule(0.16, 0.3), std(0xffffff, .5)); top.position.y = 0.3; top.castShadow = true; chest.add(top);
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.15, 18, 1, true), std(0xffffff, .55)); skirt.position.y = -0.4; chest.add(skirt);
+    const t = new THREE.Mesh(capsule(0.16, 0.3), std(0xffffff, .55)); t.position.y = 0.3; chest.add(t);
     const belt = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), std(0xd0102e, .4)); belt.rotation.x = Math.PI / 2; belt.position.y = 0.15; chest.add(belt);
   } else {
-    const body = new THREE.Mesh(capsule(0.17, 0.34), kind === 'damat' ? std(0x111111, .5) : shirt); body.position.y = 0.3; body.castShadow = true; chest.add(body);
-    if (kind !== 'damat') { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.19, 0.42, 12, 1, true, -1.1, 2.2), vest); v.position.y = 0.3; v.rotation.y = Math.PI; chest.add(v); }
-    else { const sf = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.3), std(0xffffff)); sf.position.set(0, 0.42, 0.172); chest.add(sf);
-           const tie = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.02), std(0xd0102e)); tie.position.set(0, 0.56, 0.18); chest.add(tie); }
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.035, 6, 16), kind === 'damat' ? std(0x111111) : sash); belt.rotation.x = Math.PI / 2; belt.position.y = 0.08; chest.add(belt);
+    const body = new THREE.Mesh(capsule(0.17, 0.32), kind === 'damat' ? std(0x111111, .5) : top); body.position.y = 0.3; chest.add(body);
+    if (kind === 'damat') { const sf = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.3), std(0xffffff)); sf.position.set(0, 0.42, 0.172); chest.add(sf);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.02), std(0xd0102e)); tie.position.set(0, 0.56, 0.18); chest.add(tie); }
+    else if (!girl) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.19, 0.4, 10, 1, true, -1.1, 2.2), accent); v.position.y = 0.3; v.rotation.y = Math.PI; chest.add(v); }
+    if (girl) { const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 14, 1, true), bottom); skirt.position.y = -0.2; chest.add(skirt);
+      const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.45), accent); apron.position.set(0, -0.15, 0.24); apron.rotation.x = -0.45; chest.add(apron); }
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.033, 5, 14), kind === 'damat' ? std(0x111111) : std(0xf2b134, .5)); belt.rotation.x = Math.PI / 2; belt.position.y = 0.08; chest.add(belt);
   }
   const neck = new THREE.Group(); neck.position.y = 0.66; chest.add(neck);
-  const headM = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), SKIN); headM.position.y = 0.1; headM.castShadow = true; neck.add(headM);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.115, 20), new THREE.MeshBasicMaterial({ map: faceTexture(p) })); face.position.set(0, 0.1, 0.142); neck.add(face);
-  if (kind === 'gelin') { const veil = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.9, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .45, side: THREE.DoubleSide }));
-    veil.position.set(0, -0.15, -0.08); neck.add(veil); const crown = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 6, 16), std(0xffd54a, .3)); crown.rotation.x = Math.PI / 2; crown.position.y = 0.24; neck.add(crown); }
-  else if (p.hue % 2 === 0 && kind === 'halay') { const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.162, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), std(new THREE.Color().setHSL((hue + .25) % 1, .7, .55)));
-    scarf.position.y = 0.11; scarf.rotation.x = -0.35; neck.add(scarf); }
-  else { const hair = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), std(0x1d140c)); hair.position.y = 0.11; hair.rotation.x = -0.4; neck.add(hair); }
-  const armMat = kind === 'gelin' ? std(0xffffff, .5) : kind === 'damat' ? std(0x111111, .5) : shirt;
-  const mkArm = () => { const up = limb(capsule(0.05, 0.24), armMat, 0.3), lo = limb(capsule(0.045, 0.22), SKIN, 0.28);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), SKIN); hand.position.y = -0.28; lo.add(hand); root.add(up); root.add(lo); return { up, lo }; };
+  const headM = new THREE.Mesh(sphere(0.17, 14, 12), SKIN); headM.position.y = 0.12; neck.add(headM);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.13, 18), new THREE.MeshBasicMaterial({ map: faceTexture(p, girl) })); face.position.set(0, 0.11, 0.162); neck.add(face);
+  if (kind === 'gelin') { const veil = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .45, side: THREE.DoubleSide }));
+    veil.position.set(0, -0.15, -0.08); neck.add(veil); const crown = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 6, 14), std(0xffd54a, .3)); crown.rotation.x = Math.PI / 2; crown.position.y = 0.27; neck.add(crown); }
+  else if (girl) { // yazma ya da örgülü saç
+    if (p.hue % 2) { const sc = new THREE.Mesh(new THREE.SphereGeometry(0.182, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), std(new THREE.Color().setHSL((hue + .3) % 1, .7, .55).getHex())); sc.position.y = 0.13; sc.rotation.x = -0.35; neck.add(sc);
+      const pul = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 20), std(0xffd54a, .3)); pul.position.set(0, 0.17, 0.03); pul.rotation.x = Math.PI / 2 - 0.4; neck.add(pul); }
+    else { const hair = new THREE.Mesh(new THREE.SphereGeometry(0.178, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), std(0x2a1a0e)); hair.position.y = 0.13; hair.rotation.x = -0.5; neck.add(hair);
+      const braid = new THREE.Mesh(capsule(0.04, 0.35), std(0x2a1a0e)); braid.position.set(0, -0.1, -0.15); neck.add(braid); } }
+  else if (kind !== 'damat' && p.hue % 3 === 1) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 14), std(0x2b2b2b)); cap.position.y = 0.26; neck.add(cap);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.14), std(0x2b2b2b)); brim.position.set(0, 0.23, 0.17); neck.add(brim); } // kasket
+  else { const hair = new THREE.Mesh(new THREE.SphereGeometry(0.176, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), std(0x1d140c)); hair.position.y = 0.13; hair.rotation.x = -0.45; neck.add(hair); }
+  const armMat = kind === 'gelin' ? std(0xffffff, .5) : kind === 'damat' ? std(0x111111, .5) : top;
+  const mkArm = () => { const up = limb(capsule(0.052, 0.24), armMat, 0.3), lo = limb(capsule(0.046, 0.22), SKIN, 0.28);
+    const hand = new THREE.Mesh(sphere(0.055, 8, 6), SKIN); hand.position.y = -0.28; lo.add(hand); root.add(up); root.add(lo); return { up, lo }; };
   const armL = mkArm(), armR = mkArm();
-  const mkLeg = side => { const th = limb(capsule(0.075, 0.34), kind === 'gelin' ? SKIN : pants, 0.44); th.position.set(side * 0.09, 0, 0); hips.add(th);
-    const sh = limb(capsule(0.065, 0.34), kind === 'gelin' ? SKIN : pants, 0.44); sh.position.y = -0.44; th.add(sh);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.22), std(0x111111, .5)); foot.position.set(0, -0.46, 0.05); foot.castShadow = true; sh.add(foot);
+  const legMat = girl ? std(0xf4ead0, .8) : bottom;
+  const mkLeg = side => { const th = limb(capsule(0.078, 0.34), legMat, 0.44); th.position.set(side * 0.09, 0, 0); hips.add(th);
+    const sh = limb(capsule(0.066, 0.34), legMat, 0.44); sh.position.y = -0.44; th.add(sh);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), std(girl ? 0xd0102e : 0x111111, .5)); foot.position.set(0, -0.47, 0.05); sh.add(foot);
     if (kind === 'gelin') th.visible = false; return { th, sh }; };
   const legL = mkLeg(-1), legR = mkLeg(1);
   root.userData = { hips, chest, neck, armL, armR, legL, legR, kind };
   return root;
 }
-const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _pole = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
+const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _pole = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0), _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3();
 function aimArm(arm, S, T, pole) {
   const a = 0.3, b = 0.28; _d.copy(T).sub(S); const dist = THREE.MathUtils.clamp(_d.length(), 0.08, a + b - 0.005); _d.normalize();
   const cosA = (a * a + dist * dist - b * b) / (2 * a * dist), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
   _pole.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize();
   _e.copy(S).addScaledVector(_d, a * cosA).addScaledVector(_pole, a * sinA);
-  const end = _v.copy(S).addScaledVector(_d, dist); // ulaşılamıyorsa en uzak nokta
-  arm.up.position.copy(S); arm.up.quaternion.setFromUnitVectors(_down, new THREE.Vector3().subVectors(_e, S).normalize());
-  arm.lo.position.copy(_e); arm.lo.quaternion.setFromUnitVectors(_down, new THREE.Vector3().subVectors(end, _e).normalize());
+  _t2.copy(S).addScaledVector(_d, dist);
+  arm.up.position.copy(S); arm.up.quaternion.setFromUnitVectors(_down, _t1.subVectors(_e, S).normalize());
+  arm.lo.position.copy(_e); arm.lo.quaternion.setFromUnitVectors(_down, _t1.subVectors(_t2, _e).normalize());
 }
-function shoulder(person, side) { const u = person.userData; const w = new THREE.Vector3(side * 0.21, 0.6, 0); u.chest.localToWorld(w); return person.worldToLocal(w); }
+function shoulder(person, side) { const w = new THREE.Vector3(side * 0.21, 0.6, 0); person.userData.chest.localToWorld(w); return person.worldToLocal(w); }
 
 // halay figürü (8 vuruş): sağa adım, sol çapraz, sağa adım, sol ayak öne | sola, sağ yanına, yerinde, sağ ayak vurulur
 function halayPose(person, beat, lean) {
@@ -235,54 +268,52 @@ function halayPose(person, beat, lean) {
   const lift = (leg, amt, kick = 0) => { leg.th.rotation.x = -amt * 0.55 - kick * 0.9; leg.sh.rotation.x = amt * 1.0 + kick * 0.2; };
   switch (i) { case 0: lift(R, up); break; case 1: lift(L, up); L.th.rotation.z = -up * 0.18; break; case 2: lift(R, up); break; case 3: lift(L, 0, up); break;
                case 4: lift(L, up); break; case 5: lift(R, up); R.th.rotation.z = up * 0.18; break; case 6: lift(L, up * .5); break; case 7: lift(R, 0, up * .7); break; }
-  const bounce = Math.abs(Math.sin(c * Math.PI)) * 0.045;
-  u.hips.position.y = 0.95 - bounce; u.hips.rotation.y = Math.sin(c * Math.PI / 4) * 0.12;
-  u.chest.rotation.x = lean + Math.sin(c * Math.PI) * 0.04;
-  u.chest.rotation.z = Math.sin(c * Math.PI * 2) * 0.05;
-  u.chest.position.y = 0.05 + Math.abs(Math.sin(c * Math.PI * 2)) * 0.025;
-  u.neck.rotation.z = Math.sin(c * Math.PI) * 0.08;
+  u.hips.position.y = 0.95 - Math.abs(Math.sin(c * Math.PI)) * 0.045; u.hips.rotation.y = Math.sin(c * Math.PI / 4) * 0.1;
+  u.chest.rotation.x = lean + Math.sin(c * Math.PI) * 0.04; u.chest.rotation.z = Math.sin(c * Math.PI * 2) * 0.05;
+  u.chest.position.y = 0.05 + Math.abs(Math.sin(c * Math.PI * 2)) * 0.025; u.neck.rotation.z = Math.sin(c * Math.PI) * 0.08;
   u.hips.position.x = [0.05, 0.03, 0.06, 0.02, -0.03, -0.02, 0.0, 0.01][i] * up;
 }
 
+// ---------- ortadakiler: gelin, damat, çalgıcılar ----------
 const dancersGroup = new THREE.Group(); scene.add(dancersGroup);
-const stage = new THREE.Group(); scene.add(stage);
-{ const plat = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.25, 32), std(0x7a1030, .5)); plat.position.y = 0.125; plat.receiveShadow = true; plat.castShadow = true; stage.add(plat);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.04, 6, 40), std(0xffc83d, .3)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.25; stage.add(rim);
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 8, 40, Math.PI), new THREE.MeshStandardMaterial({ color: 0xff4f8b, emissive: 0x501030 })); arch.position.set(0, 0.25, -0.35); stage.add(arch);
-  for (let k = 0; k < 9; k++) { const a = k / 8 * Math.PI, fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), std(k % 2 ? 0xffffff : 0xff6fa5, .5));
-    fl.position.set(Math.cos(a) * 0.95, 0.25 + Math.sin(a) * 0.95, -0.35); stage.add(fl); } }
-const gelin = makePerson({ hue: 300, name: 'Gelin' }, 'gelin'); gelin.position.set(0.38, 0.25, 0); stage.add(gelin);
-const gelinLabel = makeLabel('👰 Gelin', 'rgba(255,79,139,.85)'); gelinLabel.position.set(0.55, 2.25, 0); stage.add(gelinLabel);
-let damatObj = null, damatLabel = makeLabel('🤵 Damat yok!', 'rgba(0,0,0,.7)'); damatLabel.position.set(-0.55, 2.25, 0); stage.add(damatLabel);
-const damatGhost = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 4, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .18, wireframe: true }));
-damatGhost.position.set(-0.38, 1.05, 0); stage.add(damatGhost);
+const center = new THREE.Group(); scene.add(center);
+const gelin = makePerson({ hue: 300, skin: '#f0c8a0', name: 'Gelin' }, 'gelin'); gelin.position.set(0.35, 0, 0.1); center.add(gelin);
+const gelinLabel = makeLabel('👰 Gelin', 'rgba(255,79,139,.88)'); gelinLabel.position.set(0.45, 2.25, 0.1); center.add(gelinLabel);
+let damatObj = null, damatLabel = makeLabel('🤵 Damat yok! (Beni Sev)', 'rgba(0,0,0,.75)'); damatLabel.position.set(-0.45, 2.25, 0.1); center.add(damatLabel);
+const damatGhost = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 3, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .2, wireframe: true }));
+damatGhost.position.set(-0.4, 0.9, 0.1); center.add(damatGhost);
 const musicians = { davulcu: null, zurnaci: null };
-const musicianSpots = { davulcu: new THREE.Vector3(-2.3, 0, 2.0), zurnaci: new THREE.Vector3(2.3, 0, 2.0) };
+const musicianSpots = { davulcu: new THREE.Vector3(-1.05, 0, 0.85), zurnaci: new THREE.Vector3(1.05, 0, 0.85) };
 const musicianLabels = {};
-for (const k of ['davulcu', 'zurnaci']) { const l = makeLabel(k === 'davulcu' ? '🥁 Davulcu yok' : '🎺 Zurnacı yok'); l.position.copy(musicianSpots[k]).add(new THREE.Vector3(0, 2.15, 0)); scene.add(l); musicianLabels[k] = l; }
+for (const k of ['davulcu', 'zurnaci']) { const l = makeLabel(k === 'davulcu' ? '🥁 Davulcu yok' : '🎺 Zurnacı yok', 'rgba(0,0,0,.7)'); l.position.copy(musicianSpots[k]).add(new THREE.Vector3(0, 2.15, 0)); center.add(l); musicianLabels[k] = l; }
 function setMusician(role, p) {
-  if (musicians[role]) scene.remove(musicians[role]);
-  const m = makePerson(p, 'muzisyen'); m.position.copy(musicianSpots[role]); m.lookAt(0, 0, 4);
-  if (role === 'davulcu') { const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.32, 20), std(0xb5651d, .5)); drum.rotation.z = Math.PI / 2; drum.position.set(0, 1.0, 0.32); drum.castShadow = true; m.add(drum); }
-  else { const z = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.45, 12), std(0xc8a050, .35)); z.rotation.x = -Math.PI / 2 - 0.5; z.position.set(0, 1.55, 0.38); m.add(z); m.userData.zurna = z; }
-  scene.add(m); musicians[role] = m;
-  scene.remove(musicianLabels[role]); const l = makeLabel((role === 'davulcu' ? '🥁 ' : '🎺 ') + p.name, 'rgba(0,0,0,.75)'); l.position.copy(musicianSpots[role]).add(new THREE.Vector3(0, 2.15, 0)); scene.add(l); musicianLabels[role] = l;
+  if (musicians[role]) center.remove(musicians[role]);
+  const m = makePerson(p, 'muzisyen'); m.position.copy(musicianSpots[role]); m.rotation.y = role === 'davulcu' ? 0.5 : -0.5;
+  if (role === 'davulcu') { const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.32, 18), std(0xb5651d, .5)); drum.rotation.z = Math.PI / 2; drum.position.set(0, 1.0, 0.32); m.add(drum); }
+  else { const z = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.45, 10), std(0xc8a050, .35)); z.rotation.x = -Math.PI / 2 - 0.5; z.position.set(0, 1.55, 0.38); m.add(z); m.userData.zurna = z; }
+  center.add(m); musicians[role] = m;
+  center.remove(musicianLabels[role]); const l = makeLabel((role === 'davulcu' ? '🥁 ' : '🎺 ') + p.name, 'rgba(0,0,0,.8)'); l.position.copy(musicianSpots[role]).add(new THREE.Vector3(0, 2.15, 0)); center.add(l); musicianLabels[role] = l;
 }
 function setDamat(p) {
-  if (damatObj) stage.remove(damatObj);
-  damatObj = makePerson(p, 'damat'); damatObj.position.set(-0.38, 0.25, 0); stage.add(damatObj); damatGhost.visible = false;
-  stage.remove(damatLabel); damatLabel = makeLabel('🤵 ' + p.name, 'rgba(0,0,0,.8)'); damatLabel.position.set(-0.55, 2.25, 0); stage.add(damatLabel);
+  if (damatObj) center.remove(damatObj);
+  damatObj = makePerson({ ...p, cins: 'erkek' }, 'damat'); damatObj.position.set(-0.4, 0, 0.1); center.add(damatObj); damatGhost.visible = false;
+  center.remove(damatLabel); damatLabel = makeLabel('🤵 ' + p.name, 'rgba(0,0,0,.85)'); damatLabel.position.set(-0.45, 2.25, 0.1); center.add(damatLabel);
 }
 const mendil = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.35, 6, 6), new THREE.MeshStandardMaterial({ color: 0xe0102e, side: THREE.DoubleSide, roughness: .6 }));
-mendil.castShadow = true; scene.add(mendil); mendil.visible = false;
+scene.add(mendil); mendil.visible = false;
 const mendilBase = mendil.geometry.attributes.position.array.slice();
-
+// ucuz gölgeler (her halaycının altında yumuşak leke)
+const MAXD = 60;
+const blobTex = canvasTex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.8, 0.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }), MAXD + 6);
+blobs.frustumCulled = false; blobs.renderOrder = 1; scene.add(blobs);
+// konfeti
 const CONF = 300;
-const conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.06, 0.035), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CONF); conf.frustumCulled = false; scene.add(conf);
+const conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.04), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CONF); conf.frustumCulled = false; scene.add(conf);
 const confData = Array.from({ length: CONF }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler() }));
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _zero = new THREE.Vector3(0, 0, 0), _col = new THREE.Color();
 for (let i = 0; i < CONF; i++) { conf.setColorAt(i, _col.setHSL(Math.random(), .9, .6)); _m.makeScale(0, 0, 0); conf.setMatrixAt(i, _m); }
-function confetti(at, n = 150) { let k = 0; for (const c of confData) { if (k >= n) break; if (c.life > 0) continue; k++; c.life = 1; c.p.copy(at); c.v.set((Math.random() - .5) * 4, 3 + Math.random() * 3, (Math.random() - .5) * 4); c.r.set(Math.random() * 6, Math.random() * 6, 0); } }
+function confetti(at, n = 150) { let k = 0; for (const c of confData) { if (k >= n) break; if (c.life > 0) continue; k++; c.life = 1; c.p.copy(at); c.v.set((Math.random() - .5) * 5, 3 + Math.random() * 4, (Math.random() - .5) * 5); c.r.set(Math.random() * 6, Math.random() * 6, 0); } }
 
 // ===================== OYUN DURUMU =====================
 const ROLLER = {
@@ -291,29 +322,32 @@ const ROLLER = {
 };
 const lc = s => String(s || '').toLocaleLowerCase('tr-TR').trim();
 const is = (r, e) => r.idler.includes(+e.giftId) || r.idler.includes(+e.hediye) || r.adlar.includes(lc(e.hediye));
-const MAX_HALAY = 16;
 let line = [], coins = {}, roles = { davulcu: null, zurnaci: null, damat: null, halaybasi: null }, coskun = 0, left = 0;
 const people = {};
 function hueFor(k) { let h = 2166136261; for (const ch of String(k)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 360; }
 function person(e) {
   const key = e.uid || e.kullanici || ('anon' + Math.random());
-  const p = people[key] || (people[key] = { key, name: e.kullanici || 'misafir', foto: e.foto || '', hue: hueFor(key) });
+  let p = people[key];
+  if (!p) { const h = hueFor(key); p = people[key] = { key, name: e.kullanici || 'misafir', foto: e.foto || '', hue: h, skin: SKINS[h % SKINS.length], cins: h % 2 ? 'kiz' : 'erkek' }; }
   if (e.foto && !p.foto) p.foto = e.foto; if (e.kullanici) p.name = e.kullanici; return p;
+}
+function rebuild(d) { // karakteri yeniden oluştur (cinsiyet değişince)
+  const pos = d.obj.position.clone(); dancersGroup.remove(d.obj); d.obj = makePerson(d.p, 'halay'); d.obj.position.copy(pos); dancersGroup.add(d.obj);
 }
 function joinHalay(e, why) {
   const p = person(e);
   if (line.some(d => d.p.key === p.key)) return false;
   const obj = makePerson(p, 'halay'); dancersGroup.add(obj);
   const label = makeLabel(p.name); dancersGroup.add(label);
-  line.unshift({ p, obj, label });                 // yeni gelen halayın sonuna (sola) girer
-  if (line.length > MAX_HALAY) { // en eskisi çıkar (halaybaşı hariç)
-    let idx = line.length - 1; while (idx > 0 && roles.halaybasi && line[idx].p.key === roles.halaybasi.key) idx--;
+  line.unshift({ p, obj, label });
+  if (line.length > MAXD) { let idx = line.length - 1; while (idx > 0 && roles.halaybasi && line[idx].p.key === roles.halaybasi.key) idx--;
     const out = line.splice(idx, 1)[0]; dancersGroup.remove(out.obj); dancersGroup.remove(out.label); left++; }
   feed(`💃 ${p.name} halaya katıldı${why ? ' (' + why + ')' : ''}`);
+  if (line.length % 10 === 0) focusOn(line[0].obj, 4);
   return true;
 }
 function relabelLeader() {
-  for (const d of line) { const isL = !!(roles.halaybasi && d.p.key === roles.halaybasi.key); if (d.isLeader !== isL) { dancersGroup.remove(d.label); d.label = makeLabel((isL ? '🧣 ' : '') + d.p.name, isL ? 'rgba(224,16,46,.9)' : 'rgba(0,0,0,.65)'); dancersGroup.add(d.label); d.isLeader = isL; } }
+  for (const d of line) { const isL = !!(roles.halaybasi && d.p.key === roles.halaybasi.key); if (d.isLeader !== isL) { dancersGroup.remove(d.label); d.label = makeLabel((isL ? '🧣 ' : '') + d.p.name, isL ? 'rgba(224,16,46,.92)' : 'rgba(20,40,20,.75)'); dancersGroup.add(d.label); d.isLeader = isL; } }
   if (roles.halaybasi) { const i = line.findIndex(d => d.p.key === roles.halaybasi.key); if (i >= 0 && i !== line.length - 1) line.push(line.splice(i, 1)[0]); }
 }
 function addCoins(e, n) {
@@ -323,26 +357,50 @@ function addCoins(e, n) {
     const tp = people[top[0]]; if (!line.some(d => d.p.key === tp.key)) joinHalay({ kullanici: tp.name, uid: tp.key, foto: tp.foto });
     roles.halaybasi = tp; relabelLeader();
     showBanner(`🧣 ${esc(tp.name)} HALAYBAŞI!`, `${top[1]} coin ile en çok hediye atan`); horn(); feed(`🧣 ${tp.name} halaybaşı oldu`);
+    const d = line.find(x => x.p.key === tp.key); if (d) focusOn(d.obj, 5);
   }
 }
 function onComment(e) {
   const t = lc(e.yorum).replace(/^[^\p{L}\p{N}]+/u, '');
+  const m = t.match(/\b(kız|kiz|kadın|kadin|erkek|adam)\b/);
+  if (m) { const p = person(e); const c = /^(kız|kiz|kadın|kadin)$/.test(m[1]) ? 'kiz' : 'erkek';
+    if (p.cins !== c) { p.cins = c; const d = line.find(x => x.p.key === p.key); if (d) rebuild(d); }
+    if (!line.some(x => x.p.key === p.key)) joinHalay(e); else feed(`👗 ${p.name} karakterini ${c === 'kiz' ? 'kız' : 'erkek'} yaptı`); return; }
   if (/^(halay|katıl|katil|horon|ben de|bende|oyna|kat[ıi]ld[ıi]m)/.test(t)) joinHalay(e);
 }
 function onGift(e) {
   const p = person(e), n = Math.max(1, (e.coin || 1) * (e.adet || 1));
   joinHalay(e, is(ROLLER.gir, e) ? '🌹' : null);
-  if (is(ROLLER.davulcu, e)) { if (roles.davulcu?.key !== p.key) { roles.davulcu = p; setMusician('davulcu', p); showBanner(`🥁 ${esc(p.name)} davulcu oldu!`); horn(); } feed(`🥁 ${p.name} davula vuruyor`); }
-  else if (is(ROLLER.zurnaci, e)) { if (roles.zurnaci?.key !== p.key) { roles.zurnaci = p; setMusician('zurnaci', p); showBanner(`🎺 ${esc(p.name)} zurnacı oldu!`); horn(); } feed(`🎺 ${p.name} zurnayı öttürüyor`); }
-  else if (is(ROLLER.damat, e)) { if (roles.damat?.key !== p.key) { const was = roles.damat; roles.damat = p; setDamat(p); showBanner(`🤵 ${esc(p.name)} DAMAT oldu!`, was ? `${esc(was.name)} damatlıktan oldu 😄` : 'Gelin çok mutlu 💖'); horn(); } confetti(new THREE.Vector3(0, 2.2, 0), 160); feed(`🤵 ${p.name} damat`); }
+  if (is(ROLLER.davulcu, e)) { if (roles.davulcu?.key !== p.key) { roles.davulcu = p; setMusician('davulcu', p); showBanner(`🥁 ${esc(p.name)} davulcu oldu!`); horn(); focusOn(musicians.davulcu, 4); } feed(`🥁 ${p.name} davula vuruyor`); }
+  else if (is(ROLLER.zurnaci, e)) { if (roles.zurnaci?.key !== p.key) { roles.zurnaci = p; setMusician('zurnaci', p); showBanner(`🎺 ${esc(p.name)} zurnacı oldu!`); horn(); focusOn(musicians.zurnaci, 4); } feed(`🎺 ${p.name} zurnayı öttürüyor`); }
+  else if (is(ROLLER.damat, e)) { if (roles.damat?.key !== p.key) { const was = roles.damat; roles.damat = p; setDamat(p); showBanner(`🤵 ${esc(p.name)} DAMAT oldu!`, was ? `${esc(was.name)} damatlıktan oldu 😄` : 'Gelin çok mutlu 💖'); horn(); focusOn(center, 5); }
+    confetti(new THREE.Vector3(0, 2.3, 0), 170); feed(`🤵 ${p.name} damat`); }
   addCoins(e, n);
   coskun = Math.min(1, coskun + 0.05 * n);
 }
 function onLike(e) { coskun = Math.min(1, coskun + 0.004 * (e.adet || 1)); }
 
+// ===================== KAMERA: yukarıdan genel çekim + ara sıra yakın çekim =====================
+const camPos = new THREE.Vector3(0, 12, 12), camLook = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3();
+function focusOn(obj, secs) { if (obj) { camState.zoom = obj; camState.zoomT = secs; } }
+let nextAuto = 18;
+function updateCamera(dt, t) {
+  const R = camState.R, portrait = camera.aspect < 0.75;
+  const dist = (R * 2.2 + 5) * (portrait ? 2.05 : 1.0);
+  // genel çekim: yukarıdan, ağır ağır dönerek
+  const ang = Math.sin(t * 0.05) * 0.35;
+  tmpP.set(Math.sin(ang) * dist * 0.55, dist * 0.95, Math.cos(ang) * dist * 0.55); tmpL.set(0, 0, 0);
+  if (camState.zoom && camState.zoomT > 0) { camState.zoomT -= dt; const w = new THREE.Vector3(); camState.zoom.getWorldPosition(w);
+    const out = w.clone().setY(0).normalize(); if (out.lengthSq() < .01) out.set(0, 0, 1);
+    tmpP.copy(w).addScaledVector(out, 5.5).add(new THREE.Vector3(0, 4.2, 0)); if (w.lengthSq() < 4) tmpP.set(0, 4.5, 6.5); tmpL.copy(w).add(new THREE.Vector3(0, 0.9, 0)); }
+  else { camState.zoom = null; nextAuto -= dt; if (nextAuto <= 0 && line.length > 3) { nextAuto = 20 + Math.random() * 10; focusOn(line[Math.floor(Math.random() * line.length)].obj, 4); } }
+  const k = 1 - Math.pow(0.04, dt); camPos.lerp(tmpP, k); camLook.lerp(tmpL, k);
+  camera.position.copy(camPos); camera.lookAt(camLook);
+}
+
 // ===================== ANİMASYON =====================
-let beat = 0, last = performance.now(), lastDraw = 0, linePhase = 0;
-const center = new THREE.Vector3(0, 0, 0), poleBack = new THREE.Vector3(0, -0.35, -1);
+let beat = 0, last = performance.now(), lastDraw = 0, ringPhase = 0;
+const poleBack = new THREE.Vector3(0, -0.35, -1);
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - lastDraw < 31 || document.hidden) return;
@@ -350,54 +408,57 @@ function frame(now) {
   coskun = Math.max(0, coskun - dt * .012);
   const bpm = 100 + coskun * 70; beat += dt * bpm / 60;
   $('#meter i').style.width = (coskun * 100).toFixed(0) + '%';
-  // halay çizgisi: gelin-damadın etrafında, arkada yay şeklinde; ağır ağır salınarak sağa ilerler
-  const n = line.length, spacing = 0.62, R = Math.max(2.4, (n * spacing) / (Math.PI * 1.05));
-  linePhase += dt * (0.05 + coskun * 0.05);
-  const arc = Math.max(0, n - 1) * spacing / R, a0 = -Math.PI / 2 - arc / 2 + Math.sin(linePhase) * 0.25;
+  // kapalı halka: herkes ortaya (gelin-damada) bakar, halka ağır ağır sağa döner
+  const n = line.length, spacing = 0.6, R = Math.max(2.6, n * spacing / (Math.PI * 2 * 0.92));
+  camState.R += (R - camState.R) * Math.min(1, dt * 2);
+  ringPhase -= dt * (0.04 + coskun * 0.06);
+  const step = n ? (Math.PI * 2 * 0.92) / Math.max(n, 1) : 0, gapStart = ringPhase;
   line.forEach((d, i) => {
-    const a = a0 + i * spacing / R + Math.sin(beat * Math.PI / 4) * 0.02;
-    d.obj.position.set(Math.cos(a) * R, 0, Math.sin(a) * R * 0.85);
-    d.obj.lookAt(0, 0, 3);
-    halayPose(d.obj, beat + i * 0.03, -0.05);
+    const a = gapStart + (i + 0.5) * Math.max(step, spacing / camState.R);
+    d.obj.position.set(Math.cos(a) * camState.R, 0, Math.sin(a) * camState.R);
+    d.obj.lookAt(0, 0, 0);
+    halayPose(d.obj, beat + i * 0.02, -0.04);
     d.obj.updateMatrixWorld(true);
   });
-  // el ele tutuşma (serçe parmak): komşuyla ortada, bel hizasında buluşan eller
-  const swing = Math.sin(beat * Math.PI) * 0.06;
+  const swing = Math.sin(beat * Math.PI) * 0.06, _w = new THREE.Vector3(), _mine = new THREE.Vector3();
   line.forEach((d, i) => {
     const o = d.obj, u = o.userData, SL = shoulder(o, -1), SR = shoulder(o, 1);
-    const handWith = (nb, S, side) => { const w = nb.obj.localToWorld(shoulder(nb.obj, -side)); const mine = o.localToWorld(S.clone());
-      const mid = mine.lerp(w, 0.5); mid.y -= 0.4 - swing; const toC = new THREE.Vector3(-o.position.x, 0, 3 - o.position.z).normalize(); mid.addScaledVector(toC, 0.12); return o.worldToLocal(mid); };
+    const handWith = (nb, S, side) => { nb.obj.localToWorld(_w.copy(shoulder(nb.obj, -side))); o.localToWorld(_mine.copy(S));
+      const mid = _mine.lerp(_w, 0.5); mid.y -= 0.42 - swing; mid.multiplyScalar(0.97); return o.worldToLocal(mid); };
     const leftT = i > 0 ? handWith(line[i - 1], SL, -1) : SL.clone().add(new THREE.Vector3(-0.1, -0.5, 0.06));
     let rightT;
     if (i < n - 1) rightT = handWith(line[i + 1], SR, 1);
     else if (roles.halaybasi && d.p.key === roles.halaybasi.key) {
-      rightT = SR.clone().add(new THREE.Vector3(0.2 + Math.sin(beat * Math.PI) * 0.06, 0.4 + Math.sin(beat * Math.PI * 2) * 0.05, 0.12));
-      const hw = o.localToWorld(rightT.clone()); mendil.visible = true; mendil.position.copy(hw).add(new THREE.Vector3(0, 0.18, 0));
+      rightT = SR.clone().add(new THREE.Vector3(0.2 + Math.sin(beat * Math.PI) * 0.06, 0.42 + Math.sin(beat * Math.PI * 2) * 0.05, 0.1));
+      mendil.visible = true; mendil.position.copy(o.localToWorld(rightT.clone())).add(new THREE.Vector3(0, 0.18, 0));
       mendil.quaternion.copy(o.quaternion); mendil.rotateZ(Math.sin(beat * Math.PI * 2) * 0.5);
       const pa = mendil.geometry.attributes.position; for (let k = 0; k < pa.count; k++) { const bx = mendilBase[k * 3], by = mendilBase[k * 3 + 1];
         pa.array[k * 3 + 2] = Math.sin(bx * 12 + beat * 9) * 0.12 * (bx + .17) + Math.cos(by * 9 + beat * 7) * 0.02; } pa.needsUpdate = true;
     } else rightT = SR.clone().add(new THREE.Vector3(0.1, -0.5, 0.06));
     aimArm(u.armL, SL, leftT, poleBack); aimArm(u.armR, SR, rightT, poleBack);
-    const hp = new THREE.Vector3(0, 1.95 + (i % 2) * 0.3, 0); o.localToWorld(hp); d.label.position.copy(hp);
+    d.label.position.set(o.position.x, 2.05 + (i % 2) * 0.18, o.position.z);
+    _m.makeTranslation(o.position.x, 0.02, o.position.z); blobs.setMatrixAt(i, _m);
   });
+  for (let i = n; i < MAXD + 6; i++) { _m.makeScale(0, 0, 0); blobs.setMatrixAt(i, _m); }
+  [gelin, damatObj, musicians.davulcu, musicians.zurnaci].forEach((pp, k) => { if (!pp) return; const w = pp.getWorldPosition(new THREE.Vector3()); _m.makeTranslation(w.x, 0.02, w.z); blobs.setMatrixAt(MAXD + k, _m); });
+  blobs.instanceMatrix.needsUpdate = true;
   if (!roles.halaybasi || !line.some(d => d.p.key === roles.halaybasi.key)) mendil.visible = false;
   for (const pp of [gelin, damatObj]) if (pp) { halayPose(pp, beat * 0.5, 0); pp.updateMatrixWorld(true); const u = pp.userData;
     const SL = shoulder(pp, -1), SR = shoulder(pp, 1);
     aimArm(u.armL, SL, SL.clone().add(new THREE.Vector3(-0.12, -0.45 + Math.sin(beat * Math.PI) * .05, 0.15)), poleBack); aimArm(u.armR, SR, SR.clone().add(new THREE.Vector3(0.12, -0.45, 0.15)), poleBack); }
-  stage.rotation.y = Math.sin(beat * Math.PI / 8) * 0.15;
+  center.rotation.y = Math.sin(beat * Math.PI / 8) * 0.2;
   for (const [role, m] of Object.entries(musicians)) if (m) { const u = m.userData; halayPose(m, beat * 0.5, 0.05); m.updateMatrixWorld(true);
     const SL = shoulder(m, -1), SR = shoulder(m, 1), pole = new THREE.Vector3(0, -0.4, -1);
     if (role === 'davulcu') { const hit = Math.abs(Math.sin(beat * Math.PI)); aimArm(u.armR, SR, new THREE.Vector3(0.3, 1.05 + hit * 0.4, 0.35), pole); aimArm(u.armL, SL, new THREE.Vector3(-0.25, 1.0, 0.3), pole); }
     else { aimArm(u.armR, SR, new THREE.Vector3(0.04, 1.42, 0.45), pole); aimArm(u.armL, SL, new THREE.Vector3(-0.04, 1.32, 0.5), pole); u.zurna.rotation.z = Math.sin(beat * Math.PI) * 0.1; } }
-  bulbs.forEach((b, i) => b.material.color.setHSL(((i * 0.07) + beat * 0.03) % 1, 1, 0.45 + 0.25 * Math.max(0, Math.sin(beat * Math.PI + i))));
-  p1.intensity = 14 + coskun * 20 + Math.sin(beat * Math.PI) * 4; p2.intensity = 12 + coskun * 16;
+  warm.intensity = 20 + coskun * 25 + Math.sin(beat * Math.PI) * 4;
   let anyConf = false;
   confData.forEach((c, i) => { if (c.life <= 0) return; anyConf = true; c.life -= dt * 0.35; c.v.y -= 6 * dt; c.v.multiplyScalar(0.985); c.p.addScaledVector(c.v, dt); c.r.x += dt * 6; c.r.y += dt * 4;
     if (c.p.y < 0.02) { c.p.y = 0.02; c.v.set(0, 0, 0); } _q.setFromEuler(c.r); _m.compose(c.p, _q, c.life > 0 ? _one : _zero); conf.setMatrixAt(i, _m); });
   if (anyConf) conf.instanceMatrix.needsUpdate = true;
-  camera.position.x = Math.sin(now / 9000) * 0.8; camera.lookAt(LOOK);
+  updateCamera(dt, now / 1000);
   renderer.render(scene, camera);
-  $('#loading').textContent = !n ? 'Halay boş! Yoruma "halay" yaz 💃' : (left ? `+${left} kişi halaydan ayrıldı` : '');
+  $('#loading').textContent = !n ? 'Halay boş! Yoruma "halay" yaz 💃' : `💃 ${n} kişi halayda` + (left ? ` · ${left} kişi ayrıldı` : '');
 }
 
 let bannerT;
@@ -502,7 +563,7 @@ function startDemo() {
   demoTimer = setInterval(() => { n++;
     const who = names[Math.floor(Math.random() * names.length)], e = { kullanici: who, uid: who };
     if (n % 9 === 0) { const k = (n / 9) % 4; onGift({ ...e, hediye: ['TikTok', 'GG', 'Heart Me', 'Rose'][k], giftId: [5269, 6064, 7934, 5655][k], coin: 1, adet: 1 + (n % 3) }); }
-    else if (n % 2) onComment({ ...e, yorum: 'halay' }); else onLike({ ...e, adet: 15 });
+    else if (n % 2) onComment({ ...e, yorum: Math.random() < .3 ? (Math.random() < .5 ? 'kız' : 'erkek') : 'halay' }); else onLike({ ...e, adet: 15 });
   }, 800);
 }
 $('#user').value = store.get('yaris-user') || '';
