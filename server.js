@@ -28,7 +28,7 @@ function getRoom(user) {
 
 function connect(user, room) {
   clearTimeout(room.retry);
-  const conn = new TikTokLiveConnection(user, { signApiKey: SIGN_KEY, processInitialData: false });
+  const conn = new TikTokLiveConnection(user, { apiKey: SIGN_KEY, processInitialData: false });
   room.conn = conn;
   room.durum = 'baglaniyor';
   send(room, 'durum', { durum: 'baglaniyor' });
@@ -85,6 +85,13 @@ function connect(user, room) {
     }
   });
 
+  // Tanı: TikTok'tan gelen ham mesaj türlerini say
+  conn.on(ControlEvent.RAW_DATA, (type) => {
+    room.types = room.types || {};
+    const k = String(type || '?').replace(/^Webcast/, '').replace(/Message$/, '');
+    room.types[k] = (room.types[k] || 0) + 1;
+  });
+
   conn.on(WebcastEvent.LIKE, d => {
     const adet = d.likeCount || 0;
     room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.begeni += adet;
@@ -112,7 +119,8 @@ setInterval(() => {
   for (const [user, room] of rooms) {
     const st = room.stats;
     if (st && (st.begeni || st.yorum || st.hediye)) console.log(`[${user}] son 1 dk: ${st.begeni} beğeni, ${st.yorum} yorum, ${st.hediye} hediye`);
-    room.stats = { begeni: 0, yorum: 0, hediye: 0 };
+    if (room.types && Object.keys(room.types).length) console.log(`[${user}] TikTok mesaj türleri (1 dk): ` + Object.entries(room.types).map(([k, v]) => `${k}=${v}`).join(', '));
+    room.stats = { begeni: 0, yorum: 0, hediye: 0 }; room.types = {};
   }
 }, 60000);
 
