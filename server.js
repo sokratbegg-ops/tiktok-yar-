@@ -100,6 +100,7 @@ function connect(user, room) {
 
   conn.on(WebcastEvent.CHAT, d => {
     room.stats = room.stats || { begeni: 0, yorum: 0, hediye: 0 }; room.stats.yorum++;
+    console.log(`[${user}] yorum (${room.clients.size} sayfa açık): ${d.user?.uniqueId || '?'}: ${JSON.stringify(String(d.comment || '').slice(0, 60))}`);
     send(room, 'yorum', { yorum: d.comment || '', kullanici: d.user?.nickname || d.user?.uniqueId || '', uid: d.user?.uniqueId || d.user?.userId || '', foto: d.user?.profilePicture?.url?.[0] || '' });
   });
 

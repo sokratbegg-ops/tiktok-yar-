@@ -368,8 +368,9 @@ $('#mdel').onclick = async () => { await DB.del('krallik-muzik'); showM(null); }
 // ================= Canlı yayın olayları =================
 const lc = s => String(s || '').toLocaleLowerCase('tr-TR').trim();
 function onComment(e) {
-  const t = lc(e.yorum);
-  if (/^(katıl|katil|kat[ıi]ld[ıi]m|join|ben de|bende)\b/.test(t)) { join(e); return; }
+  const t = lc(e.yorum).replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}\s#]+$/u, ''); // baştaki/sondaki işaret ve emojileri at
+  if (!/^(katıl|katil|saldır|saldir|s\s*\d|#?\d)/.test(t)) feed(`💬 ${e.kullanici}: ${e.yorum}`);
+  if (/^(katıl|katil|kat[ıi]ld[ıi]m|katılıyorum|join|ben de|bende)/.test(t)) { join(e); return; }
   let m = t.match(/^(?:saldır|saldir|sald[ıi]r[ıi]|savaş|savas|atak|attack|s)\s*#?\s*(\d{1,2})\b/) || t.match(/^#?(\d{1,2})$/);
   if (m) { const id = +m[1]; if (id >= 1 && id <= regions.length) attack(e, id); }
 }
