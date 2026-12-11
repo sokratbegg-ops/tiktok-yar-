@@ -41,7 +41,7 @@ function getRoom(user) {
 
 function connect(user, room) {
   clearTimeout(room.retry);
-  const conn = new TikTokLiveConnection(user, { apiKey: SIGN_KEY, processInitialData: false });
+  const conn = new TikTokLiveConnection(user, { apiKey: SIGN_KEY, processInitialData: false, enableExtendedGiftInfo: true }); // hediye adları ve resimleri gelsin
   room.conn = conn;
   room.durum = 'baglaniyor';
   send(room, 'durum', { durum: 'baglaniyor' });

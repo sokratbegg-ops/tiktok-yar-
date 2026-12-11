@@ -9,7 +9,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: #0b0618; color: #fff; font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; }
   #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  header { position: relative; z-index: 2; text-align: center; padding: 8px 6px 4px; margin-top: calc(env(safe-area-inset-top) + 110px); } /* TikTok'un üst çubuğu burayı kapatıyor */
+  header { position: relative; z-index: 2; text-align: center; padding: 8px 6px 4px; margin-top: calc(env(safe-area-inset-top) + 88px); } /* TikTok'un üst çubuğu burayı kapatıyor */
   header h1 { font-size: 25px; font-weight: 900; background: linear-gradient(180deg, #fff6c8, #ffc83d 55%, #ff7a00);
               -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 6px #000c); }
   .rules { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 5px; padding: 0 6px; }
@@ -59,7 +59,7 @@
     <span><img src="gul.png" alt="">Gül → <b>halaya gir</b></span>
     <span><img src="tiktok.png" alt="">TikTok → <b>davulcu</b></span>
     <span><img src="gg.png" alt="">GG → <b>zurnacı</b></span>
-    <span><img src="benisev.png" alt="">Beni Sev → <b>damat</b></span>
+    <span><img src="kalp.png" alt="">Kalp → <b>damat</b></span>
     <span class="t">🧣 En çok hediye → <b>halaybaşı</b></span>
     <span class="t">👗 Yoruma <b>kız</b> / <b>erkek</b> yaz → karakterin</span>
   </div>
@@ -75,7 +75,7 @@
 <div id="start"><div class="card">
   <h2>🎉 Düğün Halayı 3D</h2>
   <p>• Yoruma <b>halay</b> ya da <b>katıl</b> yazan, ya da <b>Gül</b> atan halaya girer.<br>
-     • <b>TikTok</b> atan davulcu, <b>GG</b> atan zurnacı, <b>Beni Sev</b> atan damat olur.<br>
+     • <b>TikTok</b> atan davulcu, <b>GG</b> atan zurnacı, <b>Kalp</b> atan damat olur.<br>
      • En çok hediye atan <b>halaybaşı</b> olur, en önde mendil sallar.<br>
      • Yoruma <b>kız</b> ya da <b>erkek</b> yazan karakterini seçer.<br>
      • Beğeniler <b>coşkuyu</b> artırır: halay da müzik de hızlanır.<br>
@@ -279,7 +279,7 @@ const dancersGroup = new THREE.Group(); scene.add(dancersGroup);
 const center = new THREE.Group(); scene.add(center);
 const gelin = makePerson({ hue: 300, skin: '#f0c8a0', name: 'Gelin' }, 'gelin'); gelin.position.set(0.35, 0, 0.1); center.add(gelin);
 const gelinLabel = makeLabel('👰 Gelin', 'rgba(255,79,139,.88)'); gelinLabel.position.set(0.45, 2.25, 0.1); center.add(gelinLabel);
-let damatObj = null, damatLabel = makeLabel('🤵 Damat yok! (Beni Sev)', 'rgba(0,0,0,.75)'); damatLabel.position.set(-0.45, 2.25, 0.1); center.add(damatLabel);
+let damatObj = null, damatLabel = makeLabel('🤵 Damat yok! (Kalp at)', 'rgba(0,0,0,.75)'); damatLabel.position.set(-0.45, 2.25, 0.1); center.add(damatLabel);
 const damatGhost = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 3, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .2, wireframe: true }));
 damatGhost.position.set(-0.4, 0.9, 0.1); center.add(damatGhost);
 const musicians = { davulcu: null, zurnaci: null };
@@ -318,7 +318,7 @@ function confetti(at, n = 150) { let k = 0; for (const c of confData) { if (k >=
 // ===================== OYUN DURUMU =====================
 const ROLLER = {
   gir: { idler: [5655], adlar: ['rose', 'gül', 'gul'] }, davulcu: { idler: [5269], adlar: ['tiktok'] },
-  zurnaci: { idler: [6064], adlar: ['gg'] }, damat: { idler: [7934], adlar: ['heart me', 'beni sev'] },
+  zurnaci: { idler: [6064], adlar: ['gg'] }, damat: { idler: [], adlar: ['heart', 'kalp'] },
 };
 const lc = s => String(s || '').toLocaleLowerCase('tr-TR').trim();
 const is = (r, e) => r.idler.includes(+e.giftId) || r.idler.includes(+e.hediye) || r.adlar.includes(lc(e.hediye));
@@ -562,7 +562,7 @@ function startDemo() {
   let n = 0;
   demoTimer = setInterval(() => { n++;
     const who = names[Math.floor(Math.random() * names.length)], e = { kullanici: who, uid: who };
-    if (n % 9 === 0) { const k = (n / 9) % 4; onGift({ ...e, hediye: ['TikTok', 'GG', 'Heart Me', 'Rose'][k], giftId: [5269, 6064, 7934, 5655][k], coin: 1, adet: 1 + (n % 3) }); }
+    if (n % 9 === 0) { const k = (n / 9) % 4; onGift({ ...e, hediye: ['TikTok', 'GG', 'Heart', 'Rose'][k], giftId: [5269, 6064, 0, 5655][k], coin: 1, adet: 1 + (n % 3) }); }
     else if (n % 2) onComment({ ...e, yorum: Math.random() < .3 ? (Math.random() < .5 ? 'kız' : 'erkek') : 'halay' }); else onLike({ ...e, adet: 15 });
   }, 800);
 }
