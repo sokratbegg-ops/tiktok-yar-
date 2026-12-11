@@ -1,6 +1,8 @@
 // TikTok canlı yayın yarış oyunu - sunucu
 // Görevi: TikTok yayınına bağlanıp hediye ve yorumları oyun sayfasına anlık iletmek.
 import http from 'node:http';
+import zlib from 'node:zlib';
+const libCache = {};
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,6 +181,27 @@ http.createServer((req, res) => {
     if (['hata', 'bitti', 'koptu', 'limit'].includes(room.durum)) scheduleRetry(user, room, Math.max(0, (room.nextTry || 0) - Date.now()) || 15000);
     const ping = setInterval(() => res.write(': ping\n\n'), 20000);
     req.on('close', () => { clearInterval(ping); room.clients.delete(res); });
+    return;
+  }
+
+  // 3D kütüphanesi (three.js) — sıkıştırılmış ve önbellekli
+  if (url.pathname === '/lib/three.module.js' || url.pathname === '/lib/three.core.js') {
+    const name = url.pathname.slice(5);
+    if (!libCache[name]) libCache[name] = zlib.gzipSync(fs.readFileSync(path.join(dir, 'node_modules/three/build', name)));
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=86400' });
+    return res.end(libCache[name]);
+  }
+  // TikTok profil fotoğrafı aktarıcısı (3D yüz dokusu için; sadece TikTok resim sunucuları)
+  if (url.pathname === '/img') {
+    let u; try { u = new URL(url.searchParams.get('u') || ''); } catch { res.writeHead(400); return res.end(); }
+    if (u.protocol !== 'https:' || !/(^|\.)(tiktokcdn(-us|-eu)?\.com|ibyteimg\.com|byteimg\.com|muscdn\.com)$/.test(u.hostname)) { res.writeHead(403); return res.end(); }
+    fetch(u, { signal: AbortSignal.timeout(8000) }).then(async r => {
+      if (!r.ok) { res.writeHead(502); return res.end(); }
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 2e6) { res.writeHead(413); return res.end(); }
+      res.writeHead(200, { 'Content-Type': r.headers.get('content-type') || 'image/jpeg', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=3600' });
+      res.end(buf);
+    }).catch(() => { res.writeHead(502); res.end(); });
     return;
   }
 

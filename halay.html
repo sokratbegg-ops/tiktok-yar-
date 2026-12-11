@@ -8,9 +8,8 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: #0b0618; color: #fff; font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; }
-  #app { position: relative; height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  #scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-  header { position: relative; z-index: 2; text-align: center; padding: 8px 6px 4px; margin-top: 110px; } /* TikTok'un üst çubuğu burayı kapatıyor */
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  header { position: relative; z-index: 2; text-align: center; padding: 8px 6px 4px; margin-top: calc(env(safe-area-inset-top) + 110px); } /* TikTok'un üst çubuğu burayı kapatıyor */
   header h1 { font-size: 25px; font-weight: 900; background: linear-gradient(180deg, #fff6c8, #ffc83d 55%, #ff7a00);
               -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 6px #000c); }
   .rules { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 5px; padding: 0 6px; }
@@ -28,7 +27,7 @@
             padding: 12px 16px; border-radius: 18px; text-align: center; box-shadow: 0 10px 40px #000a; pointer-events: none; transition: all .3s cubic-bezier(.2,1.4,.4,1); }
   #banner small { display: block; font-size: 13px; font-weight: 700; opacity: .85; margin-top: 2px; }
   #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  #feed { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 6px); font-size: 12.5px; text-shadow: 0 1px 3px #000; }
+  #feed { position: fixed; z-index: 2; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 6px); font-size: 12.5px; text-shadow: 0 1px 3px #000; }
   #feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fin .3s; }
   @keyframes fin { from { opacity: 0; transform: translateY(6px); } }
   #tools { position: fixed; left: 4px; top: 45%; z-index: 15; display: flex; flex-direction: column; gap: 6px; opacity: .3; }
@@ -45,34 +44,35 @@
   #demo { background: #ffffff18; }
   .links a { display: inline-block; color: #c9b8e8; font-size: 13px; margin: 2px 8px; }
   .mrow { display: flex; align-items: center; gap: 8px; background: #120a20; border-radius: 12px; padding: 10px; margin-bottom: 8px; text-align: left; flex-wrap: wrap; }
-  .mrow .nm { font-weight: 800; font-size: 14px; } .mrow .fn { font-size: 11px; color: #c9b8e8; } .mrow .info { flex: 1; min-width: 0; }
+  .mrow .nm { font-weight: 800; font-size: 14px; } .mrow .info { flex: 1; min-width: 0; }
   .mrow select { font-size: 14px; padding: 8px; border-radius: 9px; background: #3d2a5c; color: #fff; border: 0; }
+  #loading { position: fixed; left: 50%; top: 82%; transform: translateX(-50%); z-index: 3; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px #000; white-space: nowrap; }
 </style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
 </head>
 <body>
-<div id="app">
-  <canvas id="scene"></canvas>
-  <header>
-    <h1>🎉 DÜĞÜN HALAYI 🎉</h1>
-    <div class="rules">
-      <span class="t">Yoruma <b>halay</b> yaz → halaya gir</span>
-      <span><img src="gul.png" alt="">Gül → <b>halaya gir</b></span>
-      <span><img src="tiktok.png" alt="">TikTok → <b>davulcu</b></span>
-      <span><img src="gg.png" alt="">GG → <b>zurnacı</b></span>
-      <span><img src="benisev.png" alt="">Beni Sev → <b>damat</b></span>
-      <span class="t">🧣 En çok hediye → <b>halaybaşı</b></span>
-    </div>
-    <div id="status">bağlanmadı</div>
-    <div id="meter"><i></i><span>🔥 COŞKU — beğen, hızlansın!</span></div>
-  </header>
-  <div id="feed"></div>
-</div>
+<canvas id="gl"></canvas>
+<header>
+  <h1>🎉 DÜĞÜN HALAYI 🎉</h1>
+  <div class="rules">
+    <span class="t">Yoruma <b>halay</b> yaz → halaya gir</span>
+    <span><img src="gul.png" alt="">Gül → <b>halaya gir</b></span>
+    <span><img src="tiktok.png" alt="">TikTok → <b>davulcu</b></span>
+    <span><img src="gg.png" alt="">GG → <b>zurnacı</b></span>
+    <span><img src="benisev.png" alt="">Beni Sev → <b>damat</b></span>
+    <span class="t">🧣 En çok hediye → <b>halaybaşı</b></span>
+  </div>
+  <div id="status">bağlanmadı</div>
+  <div id="meter"><i></i><span>🔥 COŞKU — beğen, hızlansın!</span></div>
+</header>
+<div id="loading">3D sahne yükleniyor…</div>
+<div id="feed"></div>
 <div id="banner"></div>
 <button id="unmute">🔊 Ses kapandı — açmak için dokun</button>
 <div id="tools"><button id="mute">🔊</button><button id="reset">⟲</button><button id="back">⚙︎</button></div>
 
 <div id="start"><div class="card">
-  <h2>🎉 Düğün Halayı</h2>
+  <h2>🎉 Düğün Halayı 3D</h2>
   <p>• Yoruma <b>halay</b> ya da <b>katıl</b> yazan, ya da <b>Gül</b> atan halaya girer.<br>
      • <b>TikTok</b> atan davulcu, <b>GG</b> atan zurnacı, <b>Beni Sev</b> atan damat olur.<br>
      • En çok hediye atan <b>halaybaşı</b> olur, en önde mendil sallar.<br>
@@ -91,202 +91,253 @@
   <div class="links"><a href="./">🏁 Yarış</a><a href="taht.html">👑 Taht</a><a href="krallik.html">⚔️ Krallık</a></div>
 </div></div>
 
-<script>
+<script type="module">
+import * as THREE from 'three';
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ===== Hediye kuralları (numara ve adla tanınır) =====
+// ===================== 3D SAHNE =====================
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x1a0d2e, 16, 34);
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#07041a'); g.addColorStop(.6, '#2b1250'); g.addColorStop(1, '#5a2340'); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
+const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 80);
+const LOOK = new THREE.Vector3(0, 0.4, -0.2);
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const dist = camera.aspect < 0.7 ? 13.5 : 9;
+  camera.position.set(0, dist * 0.6, dist); camera.lookAt(LOOK);
+  // dikey ekranda sahneyi biraz aşağı kaydır (üstte başlık var)
+  if (camera.aspect < 0.7) camera.setViewOffset(w, h, 0, -h * 0.1, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+scene.add(new THREE.HemisphereLight(0xffd9b0, 0x2a1640, 1.0));
+const key = new THREE.DirectionalLight(0xfff0d8, 1.7); key.position.set(4, 9, 6); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 25 }); scene.add(key);
+const p1 = new THREE.PointLight(0xff4fa0, 18, 12, 2); p1.position.set(-4, 3, 2); scene.add(p1);
+const p2 = new THREE.PointLight(0x4fc3ff, 14, 12, 2); p2.position.set(4, 3, -2); scene.add(p2);
+
+{ const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#6b4226'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#74482a' : '#623b21'; x.fillRect(0, i * 32, 512, 30); for (let k = 0; k < 4; k++) { x.fillStyle = '#00000022'; x.fillRect(((i * 97 + k * 131) % 512), i * 32, 2, 30); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 4;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshStandardMaterial({ map: t, roughness: .65 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(30, 32), new THREE.MeshStandardMaterial({ color: 0x1d2a14, roughness: 1 }));
+  grass.rotation.x = -Math.PI / 2; grass.position.y = -0.01; scene.add(grass);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(6.9, 7.1, 64), new THREE.MeshBasicMaterial({ color: 0xffc83d }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.005; scene.add(ring); }
+const bulbs = [];
+{ const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a }); const bulbGeo = new THREE.SphereGeometry(0.07, 8, 6);
+  const N = 8, R = 7.3, poles = [];
+  for (let i = 0; i < N; i++) { const a = Math.PI + 0.15 + i / (N - 1) * (Math.PI - 0.3);
+    const x = Math.cos(a) * R, z = Math.sin(a) * R * 0.9 - 1; const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 4.2, 6), poleMat);
+    pole.position.set(x, 2.1, z); scene.add(pole); poles.push(new THREE.Vector3(x, 4.1, z)); }
+  for (let i = 0; i < poles.length - 1; i++) { const a = poles[i], b = poles[i + 1];
+    for (let k = 1; k < 8; k++) { const t = k / 8, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * 0.6;
+      const m = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL((i * 8 + k) * 0.07 % 1, 1, .6) })); m.position.copy(p); scene.add(m); bulbs.push(m); } } }
+
+function makeLabel(text, bg = 'rgba(0,0,0,.65)', h = 0.26) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); const fs = 44; x.font = `800 ${fs}px -apple-system, system-ui, sans-serif`;
+  let t = text; while (x.measureText(t).width > 360 && t.length > 3) t = t.slice(0, -2); if (t !== text) t += '…';
+  const w = Math.ceil(x.measureText(t).width) + 36; c.width = w; c.height = 64;
+  x.font = `800 ${fs}px -apple-system, system-ui, sans-serif`; x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(0, 0, w, 64, 22) : x.rect(0, 0, w, 64); x.fill();
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, 34);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(h * w / 64, h, 1); s.renderOrder = 10; return s;
+}
+function faceTexture(p) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#e8b98d'; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = '#2a1a10'; x.beginPath(); x.arc(44, 56, 7, 0, 7); x.arc(84, 56, 7, 0, 7); x.fill();
+  x.strokeStyle = '#2a1a10'; x.lineWidth = 5; x.beginPath(); x.moveTo(34, 42); x.lineTo(54, 40); x.moveTo(74, 40); x.lineTo(94, 42); x.stroke();
+  if (p.hue % 3 === 0) { x.fillStyle = '#2a1a10'; x.beginPath(); x.ellipse(64, 86, 22, 7, 0, 0, 7); x.fill(); }
+  x.strokeStyle = '#8a2a18'; x.lineWidth = 5; x.beginPath(); x.arc(64, 84, 16, .25, Math.PI - .25); x.stroke();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  if (p.foto) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { x.drawImage(im, 0, 0, 128, 128); tex.needsUpdate = true; }; im.src = 'img?u=' + encodeURIComponent(p.foto); }
+  return tex;
+}
+
+const capsule = (r, len) => new THREE.CapsuleGeometry(r, len, 4, 10);
+const SKIN = new THREE.MeshStandardMaterial({ color: 0xe8b98d, roughness: .7 });
+function std(color, rough = .75) { return new THREE.MeshStandardMaterial({ color, roughness: rough }); }
+function limb(geo, mat, len) { const piv = new THREE.Group(); const m = new THREE.Mesh(geo, mat); m.position.y = -len / 2; m.castShadow = true; piv.add(m); return piv; }
+function makePerson(p, kind = 'halay') {
+  const hue = p.hue / 360;
+  const shirt = std(new THREE.Color().setHSL(hue, .65, .5)), vest = std(new THREE.Color().setHSL((hue + .5) % 1, .5, .22)), pants = std(0x1a1630);
+  const sash = std(0xffc83d, .4);
+  const root = new THREE.Group();
+  const hips = new THREE.Group(); hips.position.y = 0.95; root.add(hips);
+  const chest = new THREE.Group(); chest.position.y = 0.05; hips.add(chest);
+  if (kind === 'gelin') {
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 20, 1, true), std(0xffffff, .5)); skirt.position.y = -0.4; skirt.castShadow = true; chest.add(skirt);
+    const top = new THREE.Mesh(capsule(0.16, 0.3), std(0xffffff, .5)); top.position.y = 0.3; top.castShadow = true; chest.add(top);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 16), std(0xd0102e, .4)); belt.rotation.x = Math.PI / 2; belt.position.y = 0.15; chest.add(belt);
+  } else {
+    const body = new THREE.Mesh(capsule(0.17, 0.34), kind === 'damat' ? std(0x111111, .5) : shirt); body.position.y = 0.3; body.castShadow = true; chest.add(body);
+    if (kind !== 'damat') { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.19, 0.42, 12, 1, true, -1.1, 2.2), vest); v.position.y = 0.3; v.rotation.y = Math.PI; chest.add(v); }
+    else { const sf = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.3), std(0xffffff)); sf.position.set(0, 0.42, 0.172); chest.add(sf);
+           const tie = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.02), std(0xd0102e)); tie.position.set(0, 0.56, 0.18); chest.add(tie); }
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.035, 6, 16), kind === 'damat' ? std(0x111111) : sash); belt.rotation.x = Math.PI / 2; belt.position.y = 0.08; chest.add(belt);
+  }
+  const neck = new THREE.Group(); neck.position.y = 0.66; chest.add(neck);
+  const headM = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), SKIN); headM.position.y = 0.1; headM.castShadow = true; neck.add(headM);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.115, 20), new THREE.MeshBasicMaterial({ map: faceTexture(p) })); face.position.set(0, 0.1, 0.142); neck.add(face);
+  if (kind === 'gelin') { const veil = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.9, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .45, side: THREE.DoubleSide }));
+    veil.position.set(0, -0.15, -0.08); neck.add(veil); const crown = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 6, 16), std(0xffd54a, .3)); crown.rotation.x = Math.PI / 2; crown.position.y = 0.24; neck.add(crown); }
+  else if (p.hue % 2 === 0 && kind === 'halay') { const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.162, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), std(new THREE.Color().setHSL((hue + .25) % 1, .7, .55)));
+    scarf.position.y = 0.11; scarf.rotation.x = -0.35; neck.add(scarf); }
+  else { const hair = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), std(0x1d140c)); hair.position.y = 0.11; hair.rotation.x = -0.4; neck.add(hair); }
+  const armMat = kind === 'gelin' ? std(0xffffff, .5) : kind === 'damat' ? std(0x111111, .5) : shirt;
+  const mkArm = () => { const up = limb(capsule(0.05, 0.24), armMat, 0.3), lo = limb(capsule(0.045, 0.22), SKIN, 0.28);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), SKIN); hand.position.y = -0.28; lo.add(hand); root.add(up); root.add(lo); return { up, lo }; };
+  const armL = mkArm(), armR = mkArm();
+  const mkLeg = side => { const th = limb(capsule(0.075, 0.34), kind === 'gelin' ? SKIN : pants, 0.44); th.position.set(side * 0.09, 0, 0); hips.add(th);
+    const sh = limb(capsule(0.065, 0.34), kind === 'gelin' ? SKIN : pants, 0.44); sh.position.y = -0.44; th.add(sh);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.22), std(0x111111, .5)); foot.position.set(0, -0.46, 0.05); foot.castShadow = true; sh.add(foot);
+    if (kind === 'gelin') th.visible = false; return { th, sh }; };
+  const legL = mkLeg(-1), legR = mkLeg(1);
+  root.userData = { hips, chest, neck, armL, armR, legL, legR, kind };
+  return root;
+}
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _pole = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
+function aimArm(arm, S, T, pole) {
+  const a = 0.3, b = 0.28; _d.copy(T).sub(S); const dist = THREE.MathUtils.clamp(_d.length(), 0.08, a + b - 0.005); _d.normalize();
+  const cosA = (a * a + dist * dist - b * b) / (2 * a * dist), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+  _pole.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize();
+  _e.copy(S).addScaledVector(_d, a * cosA).addScaledVector(_pole, a * sinA);
+  const end = _v.copy(S).addScaledVector(_d, dist); // ulaşılamıyorsa en uzak nokta
+  arm.up.position.copy(S); arm.up.quaternion.setFromUnitVectors(_down, new THREE.Vector3().subVectors(_e, S).normalize());
+  arm.lo.position.copy(_e); arm.lo.quaternion.setFromUnitVectors(_down, new THREE.Vector3().subVectors(end, _e).normalize());
+}
+function shoulder(person, side) { const u = person.userData; const w = new THREE.Vector3(side * 0.21, 0.6, 0); u.chest.localToWorld(w); return person.worldToLocal(w); }
+
+// halay figürü (8 vuruş): sağa adım, sol çapraz, sağa adım, sol ayak öne | sola, sağ yanına, yerinde, sağ ayak vurulur
+function halayPose(person, beat, lean) {
+  const u = person.userData, c = ((beat % 8) + 8) % 8, i = Math.floor(c), f = c - i, up = Math.sin(f * Math.PI);
+  const L = u.legL, R = u.legR;
+  L.th.rotation.set(0, 0, 0); R.th.rotation.set(0, 0, 0); L.sh.rotation.set(0, 0, 0); R.sh.rotation.set(0, 0, 0);
+  const lift = (leg, amt, kick = 0) => { leg.th.rotation.x = -amt * 0.55 - kick * 0.9; leg.sh.rotation.x = amt * 1.0 + kick * 0.2; };
+  switch (i) { case 0: lift(R, up); break; case 1: lift(L, up); L.th.rotation.z = -up * 0.18; break; case 2: lift(R, up); break; case 3: lift(L, 0, up); break;
+               case 4: lift(L, up); break; case 5: lift(R, up); R.th.rotation.z = up * 0.18; break; case 6: lift(L, up * .5); break; case 7: lift(R, 0, up * .7); break; }
+  const bounce = Math.abs(Math.sin(c * Math.PI)) * 0.045;
+  u.hips.position.y = 0.95 - bounce; u.hips.rotation.y = Math.sin(c * Math.PI / 4) * 0.12;
+  u.chest.rotation.x = lean + Math.sin(c * Math.PI) * 0.04;
+  u.chest.rotation.z = Math.sin(c * Math.PI * 2) * 0.05;
+  u.chest.position.y = 0.05 + Math.abs(Math.sin(c * Math.PI * 2)) * 0.025;
+  u.neck.rotation.z = Math.sin(c * Math.PI) * 0.08;
+  u.hips.position.x = [0.05, 0.03, 0.06, 0.02, -0.03, -0.02, 0.0, 0.01][i] * up;
+}
+
+const dancersGroup = new THREE.Group(); scene.add(dancersGroup);
+const stage = new THREE.Group(); scene.add(stage);
+{ const plat = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.25, 32), std(0x7a1030, .5)); plat.position.y = 0.125; plat.receiveShadow = true; plat.castShadow = true; stage.add(plat);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.04, 6, 40), std(0xffc83d, .3)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.25; stage.add(rim);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 8, 40, Math.PI), new THREE.MeshStandardMaterial({ color: 0xff4f8b, emissive: 0x501030 })); arch.position.set(0, 0.25, -0.35); stage.add(arch);
+  for (let k = 0; k < 9; k++) { const a = k / 8 * Math.PI, fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), std(k % 2 ? 0xffffff : 0xff6fa5, .5));
+    fl.position.set(Math.cos(a) * 0.95, 0.25 + Math.sin(a) * 0.95, -0.35); stage.add(fl); } }
+const gelin = makePerson({ hue: 300, name: 'Gelin' }, 'gelin'); gelin.position.set(0.38, 0.25, 0); stage.add(gelin);
+const gelinLabel = makeLabel('👰 Gelin', 'rgba(255,79,139,.85)'); gelinLabel.position.set(0.55, 2.25, 0); stage.add(gelinLabel);
+let damatObj = null, damatLabel = makeLabel('🤵 Damat yok!', 'rgba(0,0,0,.7)'); damatLabel.position.set(-0.55, 2.25, 0); stage.add(damatLabel);
+const damatGhost = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 4, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .18, wireframe: true }));
+damatGhost.position.set(-0.38, 1.05, 0); stage.add(damatGhost);
+const musicians = { davulcu: null, zurnaci: null };
+const musicianSpots = { davulcu: new THREE.Vector3(-2.3, 0, 2.0), zurnaci: new THREE.Vector3(2.3, 0, 2.0) };
+const musicianLabels = {};
+for (const k of ['davulcu', 'zurnaci']) { const l = makeLabel(k === 'davulcu' ? '🥁 Davulcu yok' : '🎺 Zurnacı yok'); l.position.copy(musicianSpots[k]).add(new THREE.Vector3(0, 2.15, 0)); scene.add(l); musicianLabels[k] = l; }
+function setMusician(role, p) {
+  if (musicians[role]) scene.remove(musicians[role]);
+  const m = makePerson(p, 'muzisyen'); m.position.copy(musicianSpots[role]); m.lookAt(0, 0, 4);
+  if (role === 'davulcu') { const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.32, 20), std(0xb5651d, .5)); drum.rotation.z = Math.PI / 2; drum.position.set(0, 1.0, 0.32); drum.castShadow = true; m.add(drum); }
+  else { const z = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.45, 12), std(0xc8a050, .35)); z.rotation.x = -Math.PI / 2 - 0.5; z.position.set(0, 1.55, 0.38); m.add(z); m.userData.zurna = z; }
+  scene.add(m); musicians[role] = m;
+  scene.remove(musicianLabels[role]); const l = makeLabel((role === 'davulcu' ? '🥁 ' : '🎺 ') + p.name, 'rgba(0,0,0,.75)'); l.position.copy(musicianSpots[role]).add(new THREE.Vector3(0, 2.15, 0)); scene.add(l); musicianLabels[role] = l;
+}
+function setDamat(p) {
+  if (damatObj) stage.remove(damatObj);
+  damatObj = makePerson(p, 'damat'); damatObj.position.set(-0.38, 0.25, 0); stage.add(damatObj); damatGhost.visible = false;
+  stage.remove(damatLabel); damatLabel = makeLabel('🤵 ' + p.name, 'rgba(0,0,0,.8)'); damatLabel.position.set(-0.55, 2.25, 0); stage.add(damatLabel);
+}
+const mendil = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.35, 6, 6), new THREE.MeshStandardMaterial({ color: 0xe0102e, side: THREE.DoubleSide, roughness: .6 }));
+mendil.castShadow = true; scene.add(mendil); mendil.visible = false;
+const mendilBase = mendil.geometry.attributes.position.array.slice();
+
+const CONF = 300;
+const conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.06, 0.035), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CONF); conf.frustumCulled = false; scene.add(conf);
+const confData = Array.from({ length: CONF }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler() }));
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _zero = new THREE.Vector3(0, 0, 0), _col = new THREE.Color();
+for (let i = 0; i < CONF; i++) { conf.setColorAt(i, _col.setHSL(Math.random(), .9, .6)); _m.makeScale(0, 0, 0); conf.setMatrixAt(i, _m); }
+function confetti(at, n = 150) { let k = 0; for (const c of confData) { if (k >= n) break; if (c.life > 0) continue; k++; c.life = 1; c.p.copy(at); c.v.set((Math.random() - .5) * 4, 3 + Math.random() * 3, (Math.random() - .5) * 4); c.r.set(Math.random() * 6, Math.random() * 6, 0); } }
+
+// ===================== OYUN DURUMU =====================
 const ROLLER = {
-  gir:     { idler: [5655], adlar: ['rose', 'gül', 'gul'] },
-  davulcu: { idler: [5269], adlar: ['tiktok'] },
-  zurnaci: { idler: [6064], adlar: ['gg'] },
-  damat:   { idler: [7934], adlar: ['heart me', 'beni sev'] },
+  gir: { idler: [5655], adlar: ['rose', 'gül', 'gul'] }, davulcu: { idler: [5269], adlar: ['tiktok'] },
+  zurnaci: { idler: [6064], adlar: ['gg'] }, damat: { idler: [7934], adlar: ['heart me', 'beni sev'] },
 };
 const lc = s => String(s || '').toLocaleLowerCase('tr-TR').trim();
 const is = (r, e) => r.idler.includes(+e.giftId) || r.idler.includes(+e.hediye) || r.adlar.includes(lc(e.hediye));
 const MAX_HALAY = 16;
-
-// ===== Durum =====
-let dancers = [];          // { key, name, foto, hue, joined }
-let queue = 0;             // sığmayanlar
-let coins = {};            // key -> toplam coin
-let roles = { davulcu: null, zurnaci: null, damat: null, halaybasi: null }; // { key, name, foto, hue }
-let coskun = 0;            // 0..1
+let line = [], coins = {}, roles = { davulcu: null, zurnaci: null, damat: null, halaybasi: null }, coskun = 0, left = 0;
 const people = {};
-function hueFor(k) { let h = 2166136261; for (const ch of String(k)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return Math.round(((h >>> 0) / 4294967296 * 0.618034 * 7919) % 1 * 360); }
+function hueFor(k) { let h = 2166136261; for (const ch of String(k)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 360; }
 function person(e) {
   const key = e.uid || e.kullanici || ('anon' + Math.random());
   const p = people[key] || (people[key] = { key, name: e.kullanici || 'misafir', foto: e.foto || '', hue: hueFor(key) });
-  if (e.foto) p.foto = e.foto; if (e.kullanici) p.name = e.kullanici;
-  return p;
+  if (e.foto && !p.foto) p.foto = e.foto; if (e.kullanici) p.name = e.kullanici; return p;
 }
 function joinHalay(e, why) {
   const p = person(e);
-  if (dancers.some(d => d.key === p.key)) return false;
-  dancers.push({ ...p, joined: performance.now() });
-  if (dancers.length > MAX_HALAY) { // en eskisi halkadan çıkar (halaybaşı hariç)
-    const i = dancers.findIndex(d => !roles.halaybasi || d.key !== roles.halaybasi.key); dancers.splice(i, 1); queue++;
-  }
+  if (line.some(d => d.p.key === p.key)) return false;
+  const obj = makePerson(p, 'halay'); dancersGroup.add(obj);
+  const label = makeLabel(p.name); dancersGroup.add(label);
+  line.unshift({ p, obj, label });                 // yeni gelen halayın sonuna (sola) girer
+  if (line.length > MAX_HALAY) { // en eskisi çıkar (halaybaşı hariç)
+    let idx = line.length - 1; while (idx > 0 && roles.halaybasi && line[idx].p.key === roles.halaybasi.key) idx--;
+    const out = line.splice(idx, 1)[0]; dancersGroup.remove(out.obj); dancersGroup.remove(out.label); left++; }
   feed(`💃 ${p.name} halaya katıldı${why ? ' (' + why + ')' : ''}`);
   return true;
 }
-function setRole(role, e, label, emoji) {
-  const p = person(e);
-  const was = roles[role];
-  roles[role] = { ...p, since: performance.now() };
-  if (!was || was.key !== p.key) { showBanner(`${emoji} ${esc(p.name)} ${label} oldu!`, was ? `${esc(was.name)} yerini kaptırdı` : ''); horn(); }
-  feed(`${emoji} ${p.name} → ${label}`);
+function relabelLeader() {
+  for (const d of line) { const isL = !!(roles.halaybasi && d.p.key === roles.halaybasi.key); if (d.isLeader !== isL) { dancersGroup.remove(d.label); d.label = makeLabel((isL ? '🧣 ' : '') + d.p.name, isL ? 'rgba(224,16,46,.9)' : 'rgba(0,0,0,.65)'); dancersGroup.add(d.label); d.isLeader = isL; } }
+  if (roles.halaybasi) { const i = line.findIndex(d => d.p.key === roles.halaybasi.key); if (i >= 0 && i !== line.length - 1) line.push(line.splice(i, 1)[0]); }
 }
 function addCoins(e, n) {
-  const p = person(e);
-  coins[p.key] = (coins[p.key] || 0) + n;
+  const p = person(e); coins[p.key] = (coins[p.key] || 0) + n;
   const top = Object.entries(coins).sort((a, b) => b[1] - a[1])[0];
   if (top && (!roles.halaybasi || roles.halaybasi.key !== top[0])) {
-    const tp = people[top[0]];
-    if (!dancers.some(d => d.key === tp.key)) dancers.push({ ...tp, joined: performance.now() });
-    roles.halaybasi = { ...tp, since: performance.now() };
-    showBanner(`🧣 ${esc(tp.name)} HALAYBAŞI!`, `${top[1]} coin ile en çok hediye atan`); horn();
-    feed(`🧣 ${tp.name} halaybaşı oldu`);
+    const tp = people[top[0]]; if (!line.some(d => d.p.key === tp.key)) joinHalay({ kullanici: tp.name, uid: tp.key, foto: tp.foto });
+    roles.halaybasi = tp; relabelLeader();
+    showBanner(`🧣 ${esc(tp.name)} HALAYBAŞI!`, `${top[1]} coin ile en çok hediye atan`); horn(); feed(`🧣 ${tp.name} halaybaşı oldu`);
   }
 }
-
-// ===== Olaylar =====
 function onComment(e) {
   const t = lc(e.yorum).replace(/^[^\p{L}\p{N}]+/u, '');
-  if (/^(halay|katıl|katil|horon|ben de|bende|oyna|kat[ıi]ld[ıi]m)/.test(t)) { if (!joinHalay(e)) {} return; }
+  if (/^(halay|katıl|katil|horon|ben de|bende|oyna|kat[ıi]ld[ıi]m)/.test(t)) joinHalay(e);
 }
 function onGift(e) {
-  const n = Math.max(1, (e.coin || 1) * (e.adet || 1));
-  if (is(ROLLER.davulcu, e)) setRole('davulcu', e, 'davulcu', '🥁');
-  else if (is(ROLLER.zurnaci, e)) setRole('zurnaci', e, 'zurnacı', '🎺');
-  else if (is(ROLLER.damat, e)) { setRole('damat', e, 'DAMAT', '🤵'); confetti(80); }
-  else if (is(ROLLER.gir, e)) joinHalay(e, '🌹');
-  else feed(`🎁 ${e.kullanici}: hediye için sağol!`);
-  joinHalay(e, null);
+  const p = person(e), n = Math.max(1, (e.coin || 1) * (e.adet || 1));
+  joinHalay(e, is(ROLLER.gir, e) ? '🌹' : null);
+  if (is(ROLLER.davulcu, e)) { if (roles.davulcu?.key !== p.key) { roles.davulcu = p; setMusician('davulcu', p); showBanner(`🥁 ${esc(p.name)} davulcu oldu!`); horn(); } feed(`🥁 ${p.name} davula vuruyor`); }
+  else if (is(ROLLER.zurnaci, e)) { if (roles.zurnaci?.key !== p.key) { roles.zurnaci = p; setMusician('zurnaci', p); showBanner(`🎺 ${esc(p.name)} zurnacı oldu!`); horn(); } feed(`🎺 ${p.name} zurnayı öttürüyor`); }
+  else if (is(ROLLER.damat, e)) { if (roles.damat?.key !== p.key) { const was = roles.damat; roles.damat = p; setDamat(p); showBanner(`🤵 ${esc(p.name)} DAMAT oldu!`, was ? `${esc(was.name)} damatlıktan oldu 😄` : 'Gelin çok mutlu 💖'); horn(); } confetti(new THREE.Vector3(0, 2.2, 0), 160); feed(`🤵 ${p.name} damat`); }
   addCoins(e, n);
   coskun = Math.min(1, coskun + 0.05 * n);
 }
 function onLike(e) { coskun = Math.min(1, coskun + 0.004 * (e.adet || 1)); }
 
-// ===== Çizim =====
-const cv = $('#scene'), cx = cv.getContext('2d'); let W = 0, H = 0;
-const DPR = Math.min(devicePixelRatio || 1, 1.5);
-const bg = document.createElement('canvas'), bx = bg.getContext('2d');
-function layout() {
-  W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  bg.width = W * DPR; bg.height = H * DPR; bx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  // gökyüzü + düğün alanı (bir kere çizilir)
-  const g = bx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#140a2e'); g.addColorStop(.55, '#2a1450'); g.addColorStop(.56, '#3a2416'); g.addColorStop(1, '#1e120a');
-  bx.fillStyle = g; bx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 60; i++) { bx.fillStyle = `rgba(255,255,255,${Math.random() * .6})`; bx.fillRect(Math.random() * W, Math.random() * H * .5, 1.5, 1.5); }
-  // zemin karoları
-  bx.strokeStyle = '#ffffff10'; for (let y = H * .56; y < H; y += 26) { bx.beginPath(); bx.moveTo(0, y); bx.lineTo(W, y); bx.stroke(); }
-  // sahne (gelin-damat)
-  const sy = H * .47;
-  bx.fillStyle = '#5a1030'; bx.fillRect(W * .25, sy - 6, W * .5, 14);
-  bx.fillStyle = '#ffd54a55'; bx.fillRect(W * .25, sy - 8, W * .5, 3);
-}
-addEventListener('resize', layout);
-const imgs = {};
-function photo(p) { if (!p.foto) return null; if (!imgs[p.foto]) { const i = new Image(); i.src = p.foto; imgs[p.foto] = i; } const i = imgs[p.foto]; return i.complete && i.naturalWidth ? i : null; }
-
-function head(x, y, r, p) {
-  const im = p && photo(p);
-  cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.closePath();
-  if (im) { cx.clip(); cx.drawImage(im, x - r, y - r, r * 2, r * 2); }
-  else { cx.fillStyle = '#f2c79a'; cx.fill(); cx.fillStyle = '#2a1a10'; cx.beginPath(); cx.arc(x - r * .35, y - r * .1, r * .1, 0, 7); cx.arc(x + r * .35, y - r * .1, r * .1, 0, 7); cx.fill();
-         cx.strokeStyle = '#7a2a10'; cx.lineWidth = r * .1; cx.beginPath(); cx.arc(x, y + r * .15, r * .35, .2, Math.PI - .2); cx.stroke();
-         cx.fillStyle = '#2a1a10'; cx.beginPath(); cx.arc(x, y - r * .55, r * .75, Math.PI, 0); cx.fill(); }
-  cx.restore();
-  cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
-}
-function label(x, y, text, col, size) {
-  cx.font = `800 ${size}px -apple-system, system-ui`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-  const w = Math.min(cx.measureText(text).width + 10, 110);
-  cx.fillStyle = col || '#000000aa'; cx.beginPath(); cx.roundRect ? cx.roundRect(x - w / 2, y - size * .75, w, size * 1.5, 6) : cx.rect(x - w / 2, y - size * .75, w, size * 1.5); cx.fill();
-  cx.fillStyle = '#fff'; let t = text; while (cx.measureText(t).width > 100 && t.length > 3) t = t.slice(0, -2); if (t !== text) t += '…'; cx.fillText(t, x, y + 1);
-}
-// halaycı: omuz omuza, adım ve omuz titretme
-function dancer(x, y, s, p, beat, i, lead) {
-  const step = beat * Math.PI;                    // her vuruş yarım döngü
-  const bob = Math.abs(Math.sin(step)) * s * .08;
-  const kick = (Math.floor(beat) % 4 === 2) ? Math.sin((beat % 1) * Math.PI) : 0; // 3. vuruşta ayak at
-  const by = y - s * 1.0 - bob;
-  const shirt = `hsl(${p.hue},70%,45%)`, vest = `hsl(${(p.hue + 180) % 360},55%,25%)`;
-  cx.lineCap = 'round';
-  // bacaklar
-  cx.strokeStyle = '#1a1030'; cx.lineWidth = s * .16;
-  cx.beginPath(); cx.moveTo(x - s * .1, by + s * .45); cx.lineTo(x - s * .14 - kick * s * .1, y); cx.stroke();
-  cx.beginPath(); cx.moveTo(x + s * .1, by + s * .45); cx.lineTo(x + s * .14 + kick * s * .35, y - kick * s * .35); cx.stroke();
-  // gövde
-  cx.fillStyle = shirt; cx.beginPath(); cx.roundRect ? cx.roundRect(x - s * .22, by - s * .05, s * .44, s * .55, s * .12) : cx.rect(x - s * .22, by - s * .05, s * .44, s * .55); cx.fill();
-  cx.fillStyle = vest; cx.fillRect(x - s * .22, by + s * .02, s * .12, s * .45); cx.fillRect(x + s * .1, by + s * .02, s * .12, s * .45);
-  cx.fillStyle = '#ffd54a'; cx.fillRect(x - s * .22, by + s * .42, s * .44, s * .06); // kuşak
-  head(x, by - s * .25, s * .22, p);
-  if (lead) { // halaybaşı mendili
-    const hx = x + s * .45, hy = by - s * .45 - Math.sin(step * 2) * s * .15;
-    cx.strokeStyle = shirt; cx.lineWidth = s * .1; cx.beginPath(); cx.moveTo(x + s * .2, by + s * .05); cx.lineTo(hx, hy); cx.stroke();
-    cx.fillStyle = '#e0102e'; cx.beginPath(); cx.moveTo(hx, hy);
-    cx.quadraticCurveTo(hx + s * .25, hy - s * .3 + Math.sin(step * 3) * s * .15, hx + s * .5, hy - s * .1 + Math.cos(step * 3) * s * .2);
-    cx.lineTo(hx + s * .15, hy + s * .15); cx.closePath(); cx.fill();
-  }
-  return { sx: x, sy: by + s * .05 };
-}
-function musician(x, y, s, p, beat, kind) {
-  const bob = Math.abs(Math.sin(beat * Math.PI)) * s * .06, by = y - s * 1.0 - bob;
-  const col = p ? `hsl(${p.hue},70%,45%)` : '#555';
-  cx.strokeStyle = '#1a1030'; cx.lineWidth = s * .16; cx.lineCap = 'round';
-  cx.beginPath(); cx.moveTo(x - s * .1, by + s * .45); cx.lineTo(x - s * .14, y); cx.moveTo(x + s * .1, by + s * .45); cx.lineTo(x + s * .14, y); cx.stroke();
-  cx.fillStyle = col; cx.fillRect(x - s * .22, by - s * .05, s * .44, s * .55);
-  head(x, by - s * .25, s * .22, p);
-  if (kind === 'davul') {
-    cx.fillStyle = '#b5651d'; cx.beginPath(); cx.ellipse(x + s * .05, by + s * .3, s * .32, s * .26, 0, 0, 7); cx.fill();
-    cx.strokeStyle = '#f5deb3'; cx.lineWidth = 3; cx.stroke();
-    const hit = Math.sin(beat * Math.PI * 2) > 0;
-    cx.strokeStyle = '#3a2210'; cx.lineWidth = s * .05; cx.beginPath(); cx.moveTo(x + s * .3, by + (hit ? s * .05 : -s * .2)); cx.lineTo(x + s * .05, by + s * .2); cx.stroke();
-  } else {
-    cx.strokeStyle = '#c8a050'; cx.lineWidth = s * .07; cx.beginPath(); cx.moveTo(x + s * .05, by - s * .2); cx.lineTo(x + s * .55, by + s * .1 + Math.sin(beat * 4) * 3); cx.stroke();
-    cx.fillStyle = '#c8a050'; cx.beginPath(); cx.arc(x + s * .58, by + s * .12 + Math.sin(beat * 4) * 3, s * .08, 0, 7); cx.fill();
-  }
-}
-function couple(x, y, s, damat, beat) {
-  // gelin (sabit) + damat (hediyeyle)
-  const sway = Math.sin(beat * Math.PI / 2) * s * .05;
-  // gelin: beyaz gelinlik, duvak
-  const gx = x + s * .85 + sway, gy = y;
-  cx.fillStyle = '#ffffff'; cx.beginPath(); cx.moveTo(gx - s * .35, gy); cx.lineTo(gx + s * .35, gy); cx.lineTo(gx + s * .12, gy - s * .8); cx.lineTo(gx - s * .12, gy - s * .8); cx.closePath(); cx.fill();
-  cx.fillRect(gx - s * .14, gy - s * 1.05, s * .28, s * .3);
-  cx.fillStyle = '#e8d8ff88'; cx.beginPath(); cx.moveTo(gx - s * .26, gy - s * 1.25); cx.lineTo(gx + s * .3, gy - s * .55); cx.lineTo(gx - s * .3, gy - s * .55); cx.closePath(); cx.fill();
-  head(gx, gy - s * 1.25, s * .2, null);
-  cx.fillStyle = '#e0102e'; cx.fillRect(gx - s * .06, gy - s * .9, s * .12, s * .3); // kırmızı kuşak
-  label(gx, gy - s * 1.65, '👰 Gelin', '#ff4f8bcc', 11);
-  // damat
-  const dx = x - s * .85 - sway;
-  if (damat) {
-    cx.strokeStyle = '#111'; cx.lineWidth = s * .16; cx.lineCap = 'round';
-    cx.beginPath(); cx.moveTo(dx - s * .1, y - s * .55); cx.lineTo(dx - s * .12, y); cx.moveTo(dx + s * .1, y - s * .55); cx.lineTo(dx + s * .12, y); cx.stroke();
-    cx.fillStyle = '#151515'; cx.fillRect(dx - s * .23, y - s * 1.05, s * .46, s * .55);
-    cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(dx - s * .08, y - s * 1.05); cx.lineTo(dx + s * .08, y - s * 1.05); cx.lineTo(dx, y - s * .75); cx.closePath(); cx.fill();
-    cx.fillStyle = '#e0102e'; cx.fillRect(dx - s * .05, y - s * 1.03, s * .1, s * .06);
-    head(dx, y - s * 1.27, s * .22, damat);
-    label(dx, y - s * 1.65, '🤵 ' + damat.name, '#000000cc', 11);
-  } else {
-    cx.globalAlpha = .55; cx.strokeStyle = '#fff'; cx.setLineDash([4, 4]); cx.lineWidth = 2;
-    cx.beginPath(); cx.roundRect ? cx.roundRect(dx - s * .3, y - s * 1.5, s * .6, s * 1.5, 10) : cx.rect(dx - s * .3, y - s * 1.5, s * .6, s * 1.5); cx.stroke(); cx.setLineDash([]);
-    cx.fillStyle = '#fff'; cx.font = `900 ${s * .5}px sans-serif`; cx.textAlign = 'center'; cx.fillText('?', dx, y - s * .7); cx.globalAlpha = 1;
-    label(dx, y - s * 1.75, '🤵 Damat yok!', '#000000cc', 11);
-  }
-  // kalp kemer
-  cx.font = `${s * .4}px sans-serif`; cx.textAlign = 'center'; cx.fillText('💖', x, y - s * 1.2 + Math.sin(beat * Math.PI) * 3);
-}
-
-// konfeti
-let parts = [];
-function confetti(n) { const cols = ['#ffd54a', '#ff4d6d', '#4dd2ff', '#7dff6b', '#fff', '#c77dff'];
-  for (let i = 0; i < n; i++) parts.push({ x: W / 2, y: H * .45, vx: (Math.random() - .5) * 14, vy: -Math.random() * 12 - 3, c: cols[i % 6], r: 3 + Math.random() * 3, life: 1 }); }
-
-let beat = 0, last = performance.now(), lastDraw = 0;
+// ===================== ANİMASYON =====================
+let beat = 0, last = performance.now(), lastDraw = 0, linePhase = 0;
+const center = new THREE.Vector3(0, 0, 0), poleBack = new THREE.Vector3(0, -0.35, -1);
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - lastDraw < 31 || document.hidden) return;
@@ -294,48 +345,61 @@ function frame(now) {
   coskun = Math.max(0, coskun - dt * .012);
   const bpm = 100 + coskun * 70; beat += dt * bpm / 60;
   $('#meter i').style.width = (coskun * 100).toFixed(0) + '%';
-  cx.drawImage(bg, 0, 0, W, H);
-  // ışık zinciri
-  for (let i = 0; i < 18; i++) { const x = (i + .5) * W / 18, y = H * .35 + Math.sin(i / 17 * Math.PI) * 18;
-    cx.fillStyle = `hsla(${(i * 40 + beat * 30) % 360},100%,65%,${.5 + .5 * Math.sin(beat * Math.PI + i)})`; cx.beginPath(); cx.arc(x, y, 4, 0, 7); cx.fill(); }
-  // gelin damat (sahnede)
-  const s0 = Math.min(W / 9, 48);
-  couple(W / 2, H * .47, s0 * 1.05, roles.damat, beat);
-  // davulcu & zurnacı
-  musician(W * .1, H * .6, s0, roles.davulcu, beat, 'davul'); label(W * .1, H * .6 + s0 * .22, roles.davulcu ? '🥁 ' + roles.davulcu.name : '🥁 Davulcu yok', '#000000cc', 10);
-  musician(W * .88, H * .6, s0, roles.zurnaci, beat, 'zurna'); label(W * .88, H * .6 + s0 * .22, roles.zurnaci ? '🎺 ' + roles.zurnaci.name : '🎺 Zurnacı yok', '#000000cc', 10);
-  // halay sırası: halaybaşı en sağda (önde), sıra yavaşça sağa sola salınır
-  const list = dancers.slice().sort((a, b) => (roles.halaybasi && a.key === roles.halaybasi.key) - (roles.halaybasi && b.key === roles.halaybasi.key));
-  const rows = list.length > 8 ? [list.slice(0, list.length - 8), list.slice(-8)] : [[], list];
-  rows.forEach((row, ri) => {
-    if (!row.length) return;
-    const s = ri === 0 ? s0 * .8 : s0, y = ri === 0 ? H * .665 : H * .755;
-    const gap = Math.min(s * 1.05, (W - 80) / Math.max(1, row.length)), w = gap * (row.length - 1);
-    const drift = Math.sin(beat * Math.PI / 8) * s * .2 - s * .15;
-    const pts = row.map((p, i) => { const x = W / 2 - w / 2 + i * gap + drift, yy = y + Math.sin(i / Math.max(1, row.length - 1) * Math.PI) * -s * .25;
-      return { p, x, y: yy }; });
-    // el ele: omuzdan omuza çizgi (önce)
-    cx.strokeStyle = '#f2c79a'; cx.lineWidth = s * .09; cx.lineCap = 'round';
-    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], bob = Math.abs(Math.sin(beat * Math.PI)) * s * .08;
-      cx.beginPath(); cx.moveTo(a.x + s * .2, a.y - s * .95 - bob); cx.quadraticCurveTo((a.x + b.x) / 2, a.y - s * 1.05 - bob - s * .1, b.x - s * .2, b.y - s * .95 - bob); cx.stroke(); }
-    pts.forEach(({ p, x, y }, i) => {
-      const lead = roles.halaybasi && p.key === roles.halaybasi.key;
-      dancer(x, y, s, p, beat + i * .08, i, lead);
-      label(x, ri === 0 ? y - s * 1.62 : y + s * .18, (lead ? '🧣 ' : '') + p.name, lead ? '#e0102ecc' : '#000000aa', ri === 0 ? 9 : 10);
-    });
+  // halay çizgisi: gelin-damadın etrafında, arkada yay şeklinde; ağır ağır salınarak sağa ilerler
+  const n = line.length, spacing = 0.62, R = Math.max(2.4, (n * spacing) / (Math.PI * 1.05));
+  linePhase += dt * (0.05 + coskun * 0.05);
+  const arc = Math.max(0, n - 1) * spacing / R, a0 = -Math.PI / 2 - arc / 2 + Math.sin(linePhase) * 0.25;
+  line.forEach((d, i) => {
+    const a = a0 + i * spacing / R + Math.sin(beat * Math.PI / 4) * 0.02;
+    d.obj.position.set(Math.cos(a) * R, 0, Math.sin(a) * R * 0.85);
+    d.obj.lookAt(0, 0, 3);
+    halayPose(d.obj, beat + i * 0.03, -0.05);
+    d.obj.updateMatrixWorld(true);
   });
-  if (!dancers.length) { cx.fillStyle = '#ffffffcc'; cx.font = '800 16px -apple-system, system-ui'; cx.textAlign = 'center'; cx.fillText('Halay boş! Yoruma "halay" yaz 💃', W / 2, H * .72); }
-  if (queue > 0) label(W / 2, H * .8, `+${queue} kişi halaydan ayrıldı`, '#00000088', 10);
-  // konfeti
-  parts.forEach(q => { q.x += q.vx; q.y += q.vy; q.vy += .35; q.life -= .012; cx.globalAlpha = Math.max(0, q.life); cx.fillStyle = q.c; cx.fillRect(q.x, q.y, q.r * 2, q.r); });
-  cx.globalAlpha = 1; parts = parts.filter(q => q.life > 0);
+  // el ele tutuşma (serçe parmak): komşuyla ortada, bel hizasında buluşan eller
+  const swing = Math.sin(beat * Math.PI) * 0.06;
+  line.forEach((d, i) => {
+    const o = d.obj, u = o.userData, SL = shoulder(o, -1), SR = shoulder(o, 1);
+    const handWith = (nb, S, side) => { const w = nb.obj.localToWorld(shoulder(nb.obj, -side)); const mine = o.localToWorld(S.clone());
+      const mid = mine.lerp(w, 0.5); mid.y -= 0.4 - swing; const toC = new THREE.Vector3(-o.position.x, 0, 3 - o.position.z).normalize(); mid.addScaledVector(toC, 0.12); return o.worldToLocal(mid); };
+    const leftT = i > 0 ? handWith(line[i - 1], SL, -1) : SL.clone().add(new THREE.Vector3(-0.1, -0.5, 0.06));
+    let rightT;
+    if (i < n - 1) rightT = handWith(line[i + 1], SR, 1);
+    else if (roles.halaybasi && d.p.key === roles.halaybasi.key) {
+      rightT = SR.clone().add(new THREE.Vector3(0.2 + Math.sin(beat * Math.PI) * 0.06, 0.4 + Math.sin(beat * Math.PI * 2) * 0.05, 0.12));
+      const hw = o.localToWorld(rightT.clone()); mendil.visible = true; mendil.position.copy(hw).add(new THREE.Vector3(0, 0.18, 0));
+      mendil.quaternion.copy(o.quaternion); mendil.rotateZ(Math.sin(beat * Math.PI * 2) * 0.5);
+      const pa = mendil.geometry.attributes.position; for (let k = 0; k < pa.count; k++) { const bx = mendilBase[k * 3], by = mendilBase[k * 3 + 1];
+        pa.array[k * 3 + 2] = Math.sin(bx * 12 + beat * 9) * 0.12 * (bx + .17) + Math.cos(by * 9 + beat * 7) * 0.02; } pa.needsUpdate = true;
+    } else rightT = SR.clone().add(new THREE.Vector3(0.1, -0.5, 0.06));
+    aimArm(u.armL, SL, leftT, poleBack); aimArm(u.armR, SR, rightT, poleBack);
+    const hp = new THREE.Vector3(0, 1.95 + (i % 2) * 0.3, 0); o.localToWorld(hp); d.label.position.copy(hp);
+  });
+  if (!roles.halaybasi || !line.some(d => d.p.key === roles.halaybasi.key)) mendil.visible = false;
+  for (const pp of [gelin, damatObj]) if (pp) { halayPose(pp, beat * 0.5, 0); pp.updateMatrixWorld(true); const u = pp.userData;
+    const SL = shoulder(pp, -1), SR = shoulder(pp, 1);
+    aimArm(u.armL, SL, SL.clone().add(new THREE.Vector3(-0.12, -0.45 + Math.sin(beat * Math.PI) * .05, 0.15)), poleBack); aimArm(u.armR, SR, SR.clone().add(new THREE.Vector3(0.12, -0.45, 0.15)), poleBack); }
+  stage.rotation.y = Math.sin(beat * Math.PI / 8) * 0.15;
+  for (const [role, m] of Object.entries(musicians)) if (m) { const u = m.userData; halayPose(m, beat * 0.5, 0.05); m.updateMatrixWorld(true);
+    const SL = shoulder(m, -1), SR = shoulder(m, 1), pole = new THREE.Vector3(0, -0.4, -1);
+    if (role === 'davulcu') { const hit = Math.abs(Math.sin(beat * Math.PI)); aimArm(u.armR, SR, new THREE.Vector3(0.3, 1.05 + hit * 0.4, 0.35), pole); aimArm(u.armL, SL, new THREE.Vector3(-0.25, 1.0, 0.3), pole); }
+    else { aimArm(u.armR, SR, new THREE.Vector3(0.04, 1.42, 0.45), pole); aimArm(u.armL, SL, new THREE.Vector3(-0.04, 1.32, 0.5), pole); u.zurna.rotation.z = Math.sin(beat * Math.PI) * 0.1; } }
+  bulbs.forEach((b, i) => b.material.color.setHSL(((i * 0.07) + beat * 0.03) % 1, 1, 0.45 + 0.25 * Math.max(0, Math.sin(beat * Math.PI + i))));
+  p1.intensity = 14 + coskun * 20 + Math.sin(beat * Math.PI) * 4; p2.intensity = 12 + coskun * 16;
+  let anyConf = false;
+  confData.forEach((c, i) => { if (c.life <= 0) return; anyConf = true; c.life -= dt * 0.35; c.v.y -= 6 * dt; c.v.multiplyScalar(0.985); c.p.addScaledVector(c.v, dt); c.r.x += dt * 6; c.r.y += dt * 4;
+    if (c.p.y < 0.02) { c.p.y = 0.02; c.v.set(0, 0, 0); } _q.setFromEuler(c.r); _m.compose(c.p, _q, c.life > 0 ? _one : _zero); conf.setMatrixAt(i, _m); });
+  if (anyConf) conf.instanceMatrix.needsUpdate = true;
+  camera.position.x = Math.sin(now / 9000) * 0.8; camera.lookAt(LOOK);
+  renderer.render(scene, camera);
+  $('#loading').textContent = !n ? 'Halay boş! Yoruma "halay" yaz 💃' : (left ? `+${left} kişi halaydan ayrıldı` : '');
 }
 
 let bannerT;
 function showBanner(html, sub) { const b = $('#banner'); b.innerHTML = html + (sub ? `<small>${sub}</small>` : ''); b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 2400); }
 function feed(t) { const f = $('#feed'), d = document.createElement('div'); d.textContent = t; f.appendChild(d); while (f.children.length > 3) f.firstChild.remove(); }
 
-// ===== Ses: davul-zurna (oyunun kendi bestesi) =====
+// ===================== SES: davul-zurna (oyunun kendi bestesi) =====================
 let ctx = null, master = null, started = false, muted = false, music = null;
 const amode = $('#amode'), boost = $('#boost');
 amode.value = store.get('yaris-amode') || 'ambient'; boost.value = store.get('yaris-boost') || '2';
@@ -352,17 +416,15 @@ function initAudio() {
     ctx.resume(); ctx.onstatechange = () => setTimeout(checkAudio, 200);
   } catch {}
 }
-function horn() { if (!ctx || muted) return; const t = ctx.currentTime; [784, 988, 1175].forEach((f, i) => zurnaNote(f, t + i * .09, .22, .14)); }
-let zOut = null;
-function zurnaNote(f, at, dur, vol) { // zurna: çift kamışlı, nazal ses
+function zurnaNote(f, at, dur, vol) {
   const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lg = ctx.createGain();
   o1.type = 'sawtooth'; o2.type = 'square'; o1.frequency.value = f; o2.frequency.value = f * 1.003;
   lfo.frequency.value = 6.5; lg.gain.value = f * .012; lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
   bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = .9;
   g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.setValueAtTime(vol, at + dur * .8); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-  o1.connect(bp); o2.connect(bp); bp.connect(g); g.connect(master);
-  [o1, o2, lfo].forEach(o => { o.start(at); o.stop(at + dur + .05); });
+  o1.connect(bp); o2.connect(bp); bp.connect(g); g.connect(master); [o1, o2, lfo].forEach(o => { o.start(at); o.stop(at + dur + .05); });
 }
+function horn() { if (!ctx || muted) return; const t = ctx.currentTime; [784, 988, 1175].forEach((f, i) => zurnaNote(f, t + i * .09, .22, .14)); }
 function startMusic() {
   const out = ctx.createGain(); out.gain.value = .6; out.connect(master);
   const nb = ctx.createBuffer(1, ctx.sampleRate * .2, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -370,18 +432,16 @@ function startMusic() {
     g.gain.setValueAtTime(1, at); g.gain.exponentialRampToValueAtTime(.001, at + .35); o.connect(g); g.connect(out); o.start(at); o.stop(at + .4); };
   const tek = (at, v) => { const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = nb; hp.type = 'highpass'; hp.frequency.value = 2500;
     g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + .07); n.connect(hp); hp.connect(g); g.connect(out); n.start(at); n.stop(at + .1); };
-  // hicaz makamı (D): D Eb F# G A Bb C D
   const D4 = 293.66, f = st => D4 * Math.pow(2, st / 12);
   const mel = [[12, null, 10, 8, 7, null, 8, 7], [5, null, 4, 5, 7, null, null, null], [7, 8, 7, 5, 4, null, 5, 4], [1, null, 0, null, 0, null, null, null],
                [7, null, 7, 8, 10, null, 12, 10], [8, null, 7, 8, 7, null, 5, null], [4, 5, 7, 5, 4, null, 1, null], [0, null, null, null, 0, null, null, null]];
-  // davul kalıbı (8'lik): DÜM . tek DÜM DÜM . tek .
   const pat = ['D', null, 't', 'D', 'D', null, 't', 't2'];
   let step = 0, next = ctx.currentTime + .1;
   const timer = setInterval(() => {
     while (next < ctx.currentTime + .2) {
       const E = 60 / (100 + coskun * 70) / 2, bar = Math.floor(step / 8) % 8, s8 = step % 8, t = next;
       const d = pat[s8]; if (d === 'D') dum(t); else if (d === 't') tek(t, .45); else if (d === 't2') tek(t, .25);
-      if (coskun > .4 && s8 % 2 === 1) tek(t, .15); // coşku artınca ekstra tıkırtı
+      if (coskun > .4 && s8 % 2 === 1) tek(t, .15);
       const m = mel[bar][s8]; if (m !== null) { let len = 1; while (s8 + len < 8 && mel[bar][s8 + len] === null && len < 3) len++; zurnaNote(f(m), t, E * len * .95, .09); }
       step++; next += E;
     }
@@ -397,7 +457,7 @@ setInterval(checkAudio, 3000);
 $('#unmute').onclick = () => { initAudio(); ctx.resume().then(() => { $('#unmute').style.display = 'none'; playMusic(); }); };
 document.addEventListener('touchend', () => { if (ctx && started && ctx.state !== 'running') $('#unmute').onclick(); }, { passive: true });
 
-// ===== Bağlantı =====
+// ===================== BAĞLANTI =====================
 function setStatus(t, c) { const s = $('#status'); s.textContent = t; s.className = c || ''; }
 let es = null, demoTimer = null;
 function connect(user) {
@@ -419,14 +479,13 @@ function startDemo() {
   let n = 0;
   demoTimer = setInterval(() => { n++;
     const who = names[Math.floor(Math.random() * names.length)], e = { kullanici: who, uid: who };
-    if (n % 9 === 0) onGift({ ...e, hediye: ['TikTok', 'GG', 'Heart Me', 'Rose'][(n / 9) % 4], giftId: [5269, 6064, 7934, 5655][(n / 9) % 4], coin: 1, adet: 1 + (n % 3) });
+    if (n % 9 === 0) { const k = (n / 9) % 4; onGift({ ...e, hediye: ['TikTok', 'GG', 'Heart Me', 'Rose'][k], giftId: [5269, 6064, 7934, 5655][k], coin: 1, adet: 1 + (n % 3) }); }
     else if (n % 2) onComment({ ...e, yorum: 'halay' }); else onLike({ ...e, adet: 15 });
   }, 800);
 }
 $('#user').value = store.get('yaris-user') || '';
 function begin(demo) {
-  initAudio(); started = true; $('#start').style.display = 'none';
-  layout(); playMusic();
+  initAudio(); started = true; $('#start').style.display = 'none'; playMusic();
   if (demo) startDemo(); else { const u = $('#user').value.replace(/^@/, '').trim().toLowerCase(); store.set('yaris-user', u); connect(u); }
 }
 $('#go').onclick = () => { if (!$('#user').value.trim()) { $('#user').focus(); return; } begin(false); };
@@ -434,9 +493,11 @@ $('#demo').onclick = () => begin(true);
 $('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '🔇' : '🔊'; muted ? stopMusic() : playMusic(); };
 let resetArm = 0;
 $('#reset').onclick = () => { const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Sıfırlamak için tekrar dokun'); return; }
-  resetArm = 0; dancers = []; queue = 0; coins = {}; roles = { davulcu: null, zurnaci: null, damat: null, halaybasi: null }; coskun = 0; };
+  resetArm = 0; line.forEach(d => { dancersGroup.remove(d.obj); dancersGroup.remove(d.label); }); line = []; left = 0; coins = {}; coskun = 0;
+  roles = { davulcu: null, zurnaci: null, damat: null, halaybasi: null }; mendil.visible = false; };
 $('#back').onclick = () => { clearInterval(demoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
-layout(); requestAnimationFrame(frame);
+Object.assign(window, { onGift, onComment, onLike, stopDemo: () => clearInterval(demoTimer), lineCount: () => line.length, rolesNow: () => Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, v && v.name])) });
+resize(); $('#loading').textContent = ''; requestAnimationFrame(frame);
 </script>
 </body>
 </html>
