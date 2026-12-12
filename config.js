@@ -13,8 +13,8 @@
 // muzik     : Şarkıyı oyunun açılış ekranındaki "Müzik seç" butonundan telefonundan seçersin.
 
 window.OYUN = {
-  baslik: "Hangi takım kazanır? Hediye at, takımını öne geçir!",
-  yorumPuani: 1,             // takım adı yorumu kaç puan (0 = kapalı)
+  baslik: "Hangi takım kazanır? ⚽",
+  yorumPuani: 2,             // takım adı yorumu kaç puan (0 = kapalı)
   hediyeCoinIleCarp: true,   // true: pahalı hediye daha çok puan verir (coin x adet)
   begeniBasinaPuan: 50,
   golPuani: 100,             // kaç puan (1 coinlik hediye = 1 puan) = 1 gol      // kaç beğeni = 1 puan (beğeniler, izleyicinin yorumda seçtiği takıma gider)
