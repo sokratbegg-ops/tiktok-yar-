@@ -30,7 +30,7 @@ window.OYUN = {
       hediye: "GG",       hediyeId: 6064, hediyeAdi: "GG",       hediyeIkon: "gg.png",
       kelimeler: ["beşiktaş", "besiktas", "bjk", "kartal", "karakartal"], muzik: "" },
     { ad: "Trabzonspor", bayrak: "❤️💙", hayvan: "kurt",    renkler: ["#7a1a3a", "#6cb4e4"], sort: "#7a1a3a", corap: "#6cb4e4", numara: "10",
-      hediye: "Heart", hediyeId: 0, hediyeAdi: "Kalp", hediyeIkon: "kalp.png", hediyeAdlari: ["heart", "kalp", "hearts"],
+      hediye: "Ice Cream Cone", hediyeId: 5827, hediyeAdi: "Dondurma", hediyeIkon: "🍦", hediyeAdlari: ["ice cream", "icecream", "dondurma"],
       kelimeler: ["trabzonspor", "ts", "trabzon", "bordomavi"], muzik: "" },
   ],
 };
