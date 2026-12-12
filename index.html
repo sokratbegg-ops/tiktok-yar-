@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Yarış</title>
-<script src="config.js?v=10"></script>
+<title>Gol Yarışı</title>
+<script src="config.js?v=11"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; background: #070b16; color: #fff; font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; overflow: hidden; }
@@ -90,7 +90,7 @@
 <div id="tools"><button id="mute">🔊</button><button id="reset">⟲</button><button id="back">⚙︎</button></div>
 
 <div id="start"><div class="card">
-  <h2>🏁 Yarış</h2>
+  <h2>⚽ Gol Yarışı</h2>
   <p>Canlı yayın açacağın TikTok kullanıcı adını yaz. Yayın açıkken oyun hediyeleri otomatik sayar.</p>
   <div style="display:flex;gap:6px;margin-bottom:10px" id="platRow">
     <button type="button" data-p="tiktok" style="flex:1;font-size:15px;font-weight:800;padding:10px;border-radius:12px;border:2px solid #fe2c55;background:#fe2c5533;color:#fff">TikTok</button>
@@ -131,7 +131,7 @@
   <a href="halay.html" style="display:block;margin:4px 0 8px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#ff6ad5,#a3108a);color:#fff;font-weight:900;text-decoration:none">🎉 Yeni oyun: Düğün Halayı</a>
   <a href="krallik.html" style="display:block;margin:4px 0 8px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#e05a3a,#8a1a0a);color:#fff;font-weight:900;text-decoration:none">⚔️ Yeni oyun: Krallıklar Savaşı</a>
   <a href="taht.html" style="display:block;margin:4px 0 8px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#ffcf3d,#ff9a00);color:#2a1200;font-weight:900;text-decoration:none">👑 Yeni oyun: Taht Kimin?</a>
-  <div style="font-size:11px;color:#5c6680;margin-top:4px">Sürüm: 11 Aralık · Kick desteği</div>
+  <div style="font-size:11px;color:#5c6680;margin-top:4px">Sürüm: 12 Aralık · futbolcular + gol</div>
 </div></div>
 
 <script>
@@ -146,7 +146,7 @@ const teams = C.ulkeler.map((u, i) => ({ ...u, i, puan: 0, x: 0, phase: Math.ran
 let leader = -1, muted = false, es = null, demoTimer = null, giftImages = {};
 try { const sv = JSON.parse(store.get('yaris-puan') || 'null'); if (sv && sv.length === teams.length) sv.forEach((p, i) => teams[i].puan = p); } catch {}
 $('#title').textContent = C.baslik;
-$('#rule').textContent = `❤️ ${Math.max(1, C.begeniBasinaPuan || 50)} beğeni = 1 puan · yoruma takımını yaz`;
+$('#rule').textContent = `🎁 ${Math.max(1, C.golPuani || 100)} hediye = ⚽ 1 GOL · ❤️ ${Math.max(1, C.begeniBasinaPuan || 50)} beğeni = 1 puan`;
 
 function flagHTML(t) {
   if (t.bayrak) return t.bayrak;
@@ -193,246 +193,240 @@ function sizeCanvases() {
 }
 window.addEventListener('resize', () => { sizeCanvases(); });
 
-// ================= Hayvan çizimi =================
-// Bacak: kalça/omuz noktasından iki parçalı, dörtnala döngüsüyle hareket eder
-function legPts(hx, hy, s, p, front) {
+// ================= Futbolcu çizimi =================
+// Bacak: kalçadan iki parçalı, koşu döngüsü (diz geriye katlanır)
+function legPts(hx, hy, s, p) {
   const L1 = 0.25 * s, L2 = 0.25 * s;
-  const th = 0.62 * Math.sin(p);                           // üst bacak açısı
-  const fold = front ? -1.25 * Math.max(0, -Math.cos(p))   // ön bacak geri katlanır
-                     : 1.05 * Math.max(0, Math.cos(p));    // arka bacak öne katlanır
+  const th = 0.62 * Math.sin(p);
+  const fold = -1.35 * Math.max(0, -Math.cos(p)) - 0.15;
   const kx = hx + L1 * Math.sin(th), ky = hy + L1 * Math.cos(th);
   const fx = kx + L2 * Math.sin(th + fold), fy = ky + L2 * Math.cos(th + fold);
   return [hx, hy, kx, ky, fx, fy];
 }
-function strokeLeg(c, pts, s) {
+const SKIN = '#e9b48a', SKIN_D = '#c98f66';
+function shade(hex, k) { // rengi koyulaştır (uzak kol/bacak)
+  const n = parseInt(hex.slice(1), 16), f = v => Math.round(v * k);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+function drawLeg(c, pts, s, t, far) {
+  const k = far ? 0.62 : 1, [hx, hy, kx, ky, fx, fy] = pts;
   c.lineCap = 'round'; c.lineJoin = 'round';
-  c.lineWidth = 0.11 * s; c.beginPath(); c.moveTo(pts[0], pts[1]); c.lineTo(pts[2], pts[3]); c.stroke();
-  c.lineWidth = 0.075 * s; c.beginPath(); c.moveTo(pts[2], pts[3]); c.lineTo(pts[4], pts[5]); c.stroke();
-  c.beginPath(); c.ellipse(pts[4] + 0.03 * s, pts[5], 0.055 * s, 0.035 * s, 0, 0, 7); c.fill();
+  c.strokeStyle = far ? SKIN_D : SKIN; c.lineWidth = 0.075 * s;               // uyluk
+  c.beginPath(); c.moveTo(hx, hy); c.lineTo(kx, ky); c.stroke();
+  c.strokeStyle = shade(t.sort || t.renkler[1] || t.renkler[0], k); c.lineWidth = 0.1 * s; // şort
+  c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + (kx - hx) * 0.5, hy + (ky - hy) * 0.5); c.stroke();
+  c.strokeStyle = shade(t.corap || t.renkler[0], k); c.lineWidth = 0.068 * s; // tozluk
+  c.beginPath(); c.moveTo(kx, ky); c.lineTo(fx, fy); c.stroke();
+  c.fillStyle = far ? '#000' : '#151515';                                       // krampon
+  c.beginPath(); c.ellipse(fx + 0.035 * s, fy + 0.005 * s, 0.065 * s, 0.032 * s, 0, 0, 7); c.fill();
 }
-function bodyShapes(c, kind, s, p) {
-  const sway = Math.sin(p * 1.0) * 0.06 * s;
-  c.beginPath();
-  c.ellipse(0, 0, 0.42 * s, 0.17 * s, 0, 0, 7);                    // gövde
-  c.ellipse(0.24 * s, -0.02 * s, 0.2 * s, 0.2 * s, 0, 0, 7);        // göğüs
-  c.ellipse(-0.27 * s, 0.0, 0.18 * s, 0.18 * s, 0, 0, 7);           // kalça
-  c.fill();
-  if (kind === 'aslan') {
-    // yele
-    c.beginPath();
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2, r = (k % 2 ? 0.24 : 0.3) * s;
-      const x = 0.52 * s + Math.cos(a) * r, y = -0.2 * s + Math.sin(a) * r;
-      k ? c.lineTo(x, y) : c.moveTo(x, y);
-    }
-    c.closePath(); c.fill();
-    c.beginPath(); c.ellipse(0.62 * s, -0.2 * s, 0.13 * s, 0.14 * s, 0, 0, 7); c.fill();      // yüz
-    c.beginPath(); c.ellipse(0.74 * s, -0.14 * s, 0.08 * s, 0.07 * s, 0, 0, 7); c.fill();     // burun
-    // kuyruk + püskül
-    c.lineCap = 'round'; c.lineWidth = 0.05 * s;
-    c.beginPath(); c.moveTo(-0.42 * s, -0.06 * s);
-    c.quadraticCurveTo(-0.65 * s, -0.05 * s + sway, -0.78 * s, -0.22 * s + sway); c.stroke();
-    c.beginPath(); c.ellipse(-0.8 * s, -0.25 * s + sway, 0.07 * s, 0.06 * s, 0, 0, 7); c.fill();
-  } else {
-    // kurt: boyun, kafa, uzun burun, sivri kulaklar
-    c.beginPath(); c.moveTo(0.22 * s, -0.16 * s); c.lineTo(0.5 * s, -0.3 * s); c.lineTo(0.6 * s, -0.12 * s); c.lineTo(0.36 * s, 0.08 * s); c.closePath(); c.fill();
-    c.beginPath(); c.ellipse(0.56 * s, -0.24 * s, 0.13 * s, 0.11 * s, -0.2, 0, 7); c.fill();
-    c.beginPath(); c.moveTo(0.6 * s, -0.31 * s); c.lineTo(0.86 * s, -0.2 * s); c.lineTo(0.84 * s, -0.15 * s); c.lineTo(0.6 * s, -0.14 * s); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(0.48 * s, -0.31 * s); c.lineTo(0.47 * s, -0.5 * s); c.lineTo(0.58 * s, -0.33 * s); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(0.54 * s, -0.32 * s); c.lineTo(0.56 * s, -0.49 * s); c.lineTo(0.63 * s, -0.31 * s); c.closePath(); c.fill();
-    // gür kuyruk
-    c.beginPath(); c.moveTo(-0.4 * s, -0.1 * s);
-    c.quadraticCurveTo(-0.62 * s, -0.16 * s + sway, -0.86 * s, -0.04 * s + sway);
-    c.quadraticCurveTo(-0.66 * s, 0.06 * s + sway, -0.4 * s, 0.04 * s); c.closePath(); c.fill();
-  }
+function drawArm(c, sx, sy, s, p, far) {
+  const a1 = -0.9 * Math.sin(p), a2 = a1 - 1.3;
+  const ex = sx + 0.15 * s * Math.sin(a1), ey = sy + 0.15 * s * Math.cos(a1);
+  const hx = ex + 0.13 * s * Math.sin(a2), hy = ey + 0.13 * s * Math.cos(a2);
+  c.lineCap = 'round';
+  c.strokeStyle = far ? SKIN_D : SKIN; c.lineWidth = 0.05 * s;
+  c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+  return [ex, ey];
 }
-// ---- kuşlar (kanarya, kartal): kanat çırparak uçar ----
-const isBird = k => k === 'kanarya' || k === 'kartal';
-function wingShape(c, kind, s, p) {
-  const big = kind === 'kartal';
-  c.save(); c.translate(0.02 * s, -0.12 * s);
-  c.rotate(0.15 - 0.95 * Math.sin(p));                 // kanat çırpma
-  c.beginPath();
-  c.moveTo(0, 0);
-  c.quadraticCurveTo(-0.25 * s, -0.16 * s, -(big ? 0.62 : 0.45) * s, -0.04 * s);
-  if (big) { for (let k = 0; k < 4; k++) c.lineTo(-(0.62 - k * 0.1) * s, (0.03 + (k % 2) * 0.04) * s); } // kartal tüy uçları
-  c.quadraticCurveTo(-0.22 * s, 0.12 * s, 0, 0.06 * s);
-  c.closePath(); c.fill(); c.restore();
+function shirtFill(c, t, x0, y0, w, h) { // forma: takım renklerinde dikey çubuklar
+  const n = t.renkler.length;
+  t.renkler.forEach((col, k) => { c.fillStyle = col; c.fillRect(x0 + w * k / n, y0, w / n + 0.5, h); });
 }
-function birdBody(c, kind, s, p) {
-  const big = kind === 'kartal', sway = Math.sin(p) * 0.04 * s;
-  c.beginPath(); c.ellipse(0, 0, (big ? 0.38 : 0.32) * s, (big ? 0.2 : 0.24) * s, -0.1, 0, 7); c.fill();          // gövde
-  c.beginPath(); c.arc(0.3 * s, -0.22 * s, (big ? 0.15 : 0.17) * s, 0, 7); c.fill();                               // kafa
-  c.beginPath();                                                                                                     // kuyruk
-  c.moveTo(-0.26 * s, -0.06 * s); c.lineTo(-(big ? 0.7 : 0.6) * s, -0.16 * s + sway); c.lineTo(-(big ? 0.72 : 0.58) * s, 0.06 * s + sway); c.lineTo(-0.26 * s, 0.08 * s);
-  c.closePath(); c.fill();
+function drawBall(c, x, y, r, rot) {
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(0, r * 0.95, r * 0.9, r * 0.22, 0, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+  c.rotate(rot); c.fillStyle = '#111';
+  const pent = (px, py, rr) => { c.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; c.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  pent(0, 0, r * 0.36);
+  c.save(); c.beginPath(); c.arc(0, 0, r, 0, 7); c.clip();
+  for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k + 0.5) * 2 * Math.PI / 5; pent(Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, r * 0.3); }
+  c.restore();
+  c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = Math.max(1, r * 0.08); c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke();
+  c.restore();
 }
-function beak(c, kind, s) {
-  c.fillStyle = kind === 'kartal' ? '#f2b705' : '#ff9d1c';
-  c.beginPath();
-  if (kind === 'kartal') { c.moveTo(0.42 * s, -0.27 * s); c.quadraticCurveTo(0.58 * s, -0.27 * s, 0.57 * s, -0.15 * s); c.lineTo(0.5 * s, -0.19 * s); c.lineTo(0.42 * s, -0.17 * s); }
-  else { c.moveTo(0.44 * s, -0.27 * s); c.lineTo(0.58 * s, -0.22 * s); c.lineTo(0.44 * s, -0.17 * s); }
-  c.closePath(); c.fill();
-}
-
-const off = document.createElement('canvas'), oc = off.getContext('2d');
-const off2 = document.createElement('canvas'), oc2 = off2.getContext('2d');
-const off3 = document.createElement('canvas'), oc3 = off3.getContext('2d');
-
-function paintFlag(c, t, s, w, h, ox, oy) {
-  // Bayrak desenini sadece hayvanın üstüne boya
-  if (off3.width !== w || off3.height !== h) { off3.width = w; off3.height = h; }
-  const top = oy - 0.5 * s, bot = oy + 0.62 * s, n = t.renkler.length;
-  oc3.clearRect(0, 0, w, h);
-  t.renkler.forEach((col, k) => {
-    oc3.fillStyle = col;
-    const y0 = k === 0 ? 0 : top + (bot - top) * k / n, y1 = k === n - 1 ? h : top + (bot - top) * (k + 1) / n;
-    oc3.fillRect(0, y0, w, y1 - y0 + 1);
-  });
-  c.globalCompositeOperation = 'source-in';
-  c.drawImage(off3, 0, 0);
-  c.globalCompositeOperation = 'source-atop';
-  if (t.amblem === 'ay') {           // ay yıldız
-    const cx = ox - 0.04 * s, cy = oy - 0.01 * s, r = 0.1 * s;
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
-    c.fillStyle = t.renkler[0]; c.beginPath(); c.arc(cx + 0.025 * s, cy, r * 0.8, 0, 7); c.fill();
-    c.fillStyle = '#fff'; star(c, cx + 0.13 * s, cy, 0.045 * s);
-  } else if (t.amblem === 'gunes') { // sarı güneş
-    const cx = ox - 0.02 * s, cy = oy - 0.0 * s;
-    c.fillStyle = '#febd11'; c.beginPath();
-    for (let k = 0; k < 42; k++) { const a = k / 42 * Math.PI * 2, r = (k % 2 ? 0.05 : 0.085) * s; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
-    c.closePath(); c.fill();
-  }
-  // gölgelendirme: üst açık, alt koyu
-  const g = c.createLinearGradient(0, oy - 0.5 * s, 0, oy + 0.62 * s);
-  g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(0.45, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.35)');
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.globalCompositeOperation = 'source-over';
-}
-function star(c, x, y, r) {
-  c.beginPath();
-  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.42 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-  c.closePath(); c.fill();
-}
-
-function drawAnimal(ctx, t, x, groundY, s, glow) {
-  const p = t.phase, bird = isBird(t.hayvan);
-  const bounce = bird ? 0.1 * s + Math.sin(p * 0.5) * 0.05 * s : Math.abs(Math.cos(p)) * 0.07 * s;
-  const tilt = bird ? -0.08 + Math.sin(p * 0.5) * 0.05 : Math.sin(p) * 0.07;
-  const w = Math.ceil(2.0 * s), h = Math.ceil(1.45 * s);
-  if (off.width !== w || off.height !== h) { off.width = off2.width = w; off.height = off2.height = h; }
-  const ox = w * 0.47, oy = h * 0.42;
-
-  // uzak bacaklar (koyu)
-  oc2.setTransform(1, 0, 0, 1, 0, 0); oc2.clearRect(0, 0, w, h);
-  oc2.translate(ox, oy); oc2.rotate(tilt); oc2.fillStyle = oc2.strokeStyle = '#000';
-  if (bird) wingShape(oc2, t.hayvan, s, p + 0.35);
-  else {
-    strokeLeg(oc2, legPts(0.3 * s, 0.04 * s, s, p + 0.55, true), s);
-    strokeLeg(oc2, legPts(-0.3 * s, 0.04 * s, s, p + Math.PI + 0.55, false), s);
-  }
-  oc2.setTransform(1, 0, 0, 1, 0, 0);
-  paintFlag(oc2, t, s, w, h, ox, oy);
-  oc2.globalCompositeOperation = 'source-atop'; oc2.fillStyle = 'rgba(0,0,0,0.38)'; oc2.fillRect(0, 0, w, h); oc2.globalCompositeOperation = 'source-over';
-
-  // gövde + yakın bacaklar
-  oc.setTransform(1, 0, 0, 1, 0, 0); oc.clearRect(0, 0, w, h);
-  oc.translate(ox, oy); oc.rotate(tilt); oc.fillStyle = oc.strokeStyle = '#000';
-  if (bird) { birdBody(oc, t.hayvan, s, p); wingShape(oc, t.hayvan, s, p); }
-  else {
-    bodyShapes(oc, t.hayvan, s, p);
-    strokeLeg(oc, legPts(0.3 * s, 0.04 * s, s, p, true), s);
-    strokeLeg(oc, legPts(-0.3 * s, 0.04 * s, s, p + Math.PI, false), s);
-  }
-  oc.setTransform(1, 0, 0, 1, 0, 0);
-  paintFlag(oc, t, s, w, h, ox, oy);
-  // göz
-  oc.save(); oc.translate(ox, oy); oc.rotate(tilt); oc.fillStyle = '#111';
-  if (bird) {
-    oc.beginPath(); oc.arc(0.35 * s, -0.26 * s, 0.03 * s, 0, 7); oc.fill();
-    beak(oc, t.hayvan, s);
-    oc.strokeStyle = 'rgba(0,0,0,0.35)'; oc.lineWidth = Math.max(1, 0.015 * s); // kanat çizgisi
-    oc.save(); oc.globalCompositeOperation = 'source-atop'; oc.fillStyle = 'rgba(255,255,255,0.12)'; wingShape(oc, t.hayvan, s, p); oc.restore();
-  } else { oc.beginPath(); oc.arc((t.hayvan === 'aslan' ? 0.66 : 0.6) * s, -0.26 * s, 0.022 * s, 0, 7); oc.fill(); }
-  oc.restore();
-
-  // yer gölgesi
-  const footY = groundY;
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.beginPath(); ctx.ellipse(x, footY, (bird ? 0.35 : 0.55) * s, (bird ? 0.04 : 0.06) * s, 0, 0, 7); ctx.fill();
-
-  const dx = x - ox, dy = footY - 0.62 * s - bounce - oy;
-  ctx.save();
-  if (glow) { // ucuz parlama (shadowBlur telefonu çok yoruyor)
-    const gx = x, gy = footY - 0.55 * s, gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, 0.9 * s);
+function drawPlayer(c, t, x, groundY, s, glow, kick) {
+  const p = t.phase;
+  const bounce = Math.abs(Math.cos(p)) * 0.035 * s;
+  const hipY = groundY - 0.5 * s - bounce;
+  // gölge
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(x, groundY, 0.26 * s, 0.035 * s, 0, 0, 7); c.fill();
+  if (glow) {
+    const gr = c.createRadialGradient(x, hipY - 0.2 * s, 0, x, hipY - 0.2 * s, 0.75 * s);
     gr.addColorStop(0, 'rgba(255,213,74,0.35)'); gr.addColorStop(1, 'rgba(255,213,74,0)');
-    ctx.fillStyle = gr; ctx.fillRect(gx - s, gy - s, 2 * s, 2 * s);
+    c.fillStyle = gr; c.fillRect(x - s, hipY - s, 2 * s, 2 * s);
   }
-  ctx.drawImage(off2, dx, dy);
-  ctx.drawImage(off, dx, dy);
-  ctx.restore();
+  const lean = 0.18;                                   // koşarken öne eğilme
+  const shX = x + Math.sin(lean) * 0.33 * s, shY = hipY - Math.cos(lean) * 0.33 * s;
+  // uzak kol + uzak bacak
+  drawArm(c, shX - 0.02 * s, shY + 0.03 * s, s, p + Math.PI, true);
+  const kp = kick ? Math.PI / 2 : p;                    // şut anında bacak öne
+  drawLeg(c, legPts(x - 0.02 * s, hipY, s, kick ? -Math.PI / 2 : p + Math.PI), s, t, true);
+  // gövde (forma)
+  c.save(); c.translate(x, hipY); c.rotate(lean);
+  c.beginPath(); c.moveTo(-0.11 * s, 0.02 * s); c.lineTo(-0.12 * s, -0.3 * s); c.quadraticCurveTo(0, -0.38 * s, 0.12 * s, -0.3 * s); c.lineTo(0.11 * s, 0.02 * s); c.closePath();
+  c.save(); c.clip(); shirtFill(c, t, -0.13 * s, -0.4 * s, 0.26 * s, 0.45 * s);
+  const g = c.createLinearGradient(-0.12 * s, 0, 0.12 * s, 0); g.addColorStop(0, 'rgba(0,0,0,0.3)'); g.addColorStop(0.6, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(0,0,0,0.15)');
+  c.fillStyle = g; c.fillRect(-0.13 * s, -0.4 * s, 0.26 * s, 0.45 * s);
+  c.restore();
+  c.fillStyle = 'rgba(255,255,255,0.9)'; c.font = `900 ${0.13 * s}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(t.numara || '10', 0, -0.14 * s);
+  c.restore();
+  // yakın bacak
+  drawLeg(c, legPts(x + 0.02 * s, hipY, s, kp), s, t, false);
+  // kafa
+  const hx = shX + 0.03 * s, hy = shY - 0.1 * s;
+  c.fillStyle = SKIN; c.fillRect(hx - 0.025 * s, hy + 0.04 * s, 0.05 * s, 0.05 * s);           // boyun
+  c.beginPath(); c.arc(hx, hy, 0.085 * s, 0, 7); c.fill();
+  c.fillStyle = t.sac || '#2b1a10';                                                              // saç
+  c.beginPath(); c.arc(hx - 0.01 * s, hy - 0.015 * s, 0.088 * s, Math.PI * 0.95, Math.PI * 2.1); c.fill();
+  c.fillStyle = '#111'; c.beginPath(); c.arc(hx + 0.05 * s, hy - 0.005 * s, 0.012 * s, 0, 7); c.fill(); // göz
+  c.fillStyle = SKIN_D; c.beginPath(); c.arc(hx - 0.02 * s, hy + 0.005 * s, 0.02 * s, 0, 7); c.fill();  // kulak
+  // yakın kol (forma kolu takım renginde)
+  const [ex, ey] = drawArm(c, shX + 0.01 * s, shY + 0.03 * s, s, p, false);
+  c.strokeStyle = t.renkler[0]; c.lineWidth = 0.065 * s; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(shX + 0.01 * s, shY + 0.03 * s); c.lineTo(shX + 0.01 * s + (ex - shX) * 0.5, shY + 0.03 * s + (ey - shY) * 0.5); c.stroke();
+  return { hipY };
+}
+function drawGoal(c, t, gx, groundY, gh, gd, shake) {
+  // kale (yandan): ön direk + üst direk, arkası file
+  const top = groundY - gh, back = gx + gd, sh = shake * 0.12 * gd;
+  c.fillStyle = 'rgba(255,255,255,0.06)';
+  c.beginPath(); c.moveTo(gx, top); c.lineTo(back - gd * 0.25 + sh, top + gh * 0.08); c.lineTo(back + sh, groundY); c.lineTo(gx, groundY); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1;
+  for (let k = 1; k < 6; k++) { const yy = top + gh * k / 6; c.beginPath(); c.moveTo(gx, yy); c.lineTo(back - gd * 0.25 * (1 - k / 6) + sh, yy + gh * 0.08 * (1 - k / 6)); c.stroke(); }
+  for (let k = 1; k < 4; k++) { const xx = gx + gd * k / 4; c.beginPath(); c.moveTo(xx, top + gh * 0.08 * k / 4); c.lineTo(xx + sh * k / 4 + gd * 0.05, groundY); c.stroke(); }
+  c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(back - gd * 0.25 + sh, top + gh * 0.08); c.lineTo(back + sh, groundY); c.stroke();
+  c.strokeStyle = '#fff'; c.lineWidth = Math.max(3, gh * 0.06); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(gx, groundY); c.lineTo(gx, top); c.lineTo(back - gd * 0.25 + sh, top + gh * 0.08); c.stroke();
+  // gol sayacı (kalenin üstünde)
+  const bw = Math.max(gd * 1.25, gh * 0.9), bh = gh * 0.4, bx = gx + gd / 2 - bw / 2, by = top - bh - 4;
+  c.fillStyle = t.goalFlash > 0 ? '#ffd54a' : 'rgba(0,0,0,0.75)';
+  c.strokeStyle = t.renkler[0]; c.lineWidth = 2;
+  c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, bh, 7) : c.rect(bx, by, bw, bh); c.fill(); c.stroke();
+  c.fillStyle = t.goalFlash > 0 ? '#1a1000' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `900 ${bh * 0.62}px -apple-system, sans-serif`;
+  c.fillText(`⚽ ${t.gol}`, bx + bw / 2, by + bh / 2 + 1);
 }
 
 // ================= Animasyon döngüsü =================
+const GOL = Math.max(1, C.golPuani || 100);   // kaç puan = 1 gol
+teams.forEach(t => { t.gol = Math.floor(t.puan / GOL); t.goalFlash = 0; t.shot = null; t.ballRot = 0; t.confetti = []; });
 let groundOff = 0, last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - last < 31) return;            // saniyede ~30 kare: daha az ısınma
   if (document.hidden) { last = now; return; }
   const dt = Math.min(0.08, (now - last) / 1000); last = now;
-  const max = Math.max(1, ...teams.map(t => t.puan));
   groundOff += dt * 260;
   teams.forEach(t => {
     const c = t.cx, W = t.W, H = t.H;
     if (!W) return;
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     c.clearRect(0, 0, W, H);
-    const s = Math.min(H * 0.5, W * 0.25);
-    const groundY = H - Math.max(10, H * 0.08);
+    const groundY = H - Math.max(8, H * 0.07);
+    const s = Math.min(H * 0.62, W * 0.3);              // oyuncu boyu
+    const gh = s * 0.62, gd = s * 0.42, gx = W - gd - 8; // kale
 
-    // akan zemin (koşuyormuş hissi)
-    c.strokeStyle = 'rgba(79,195,247,0.55)'; c.lineWidth = 3; c.setLineDash([26, 16]); c.lineDashOffset = groundOff;
-    c.beginPath(); c.moveTo(0, groundY + 6); c.lineTo(W, groundY + 6); c.stroke();
+    // saha: çim şeridi + akan çizgiler
+    const gg = c.createLinearGradient(0, groundY - H * 0.35, 0, H);
+    gg.addColorStop(0, 'rgba(40,140,60,0)'); gg.addColorStop(1, 'rgba(40,140,60,0.35)');
+    c.fillStyle = gg; c.fillRect(0, groundY - H * 0.35, W, H);
+    c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 3; c.setLineDash([26, 16]); c.lineDashOffset = t.shot ? 0 : groundOff;
+    c.beginPath(); c.moveTo(0, groundY + 4); c.lineTo(gx, groundY + 4); c.stroke();
     c.strokeStyle = 'rgba(255,255,255,0.06)'; c.lineWidth = 2; c.setLineDash([4, 40]); c.lineDashOffset = groundOff * 0.5;
-    for (let k = 1; k <= 3; k++) { const y = groundY - k * H * 0.14; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    for (let k = 1; k <= 3; k++) { const y = groundY - k * H * 0.14; c.beginPath(); c.moveTo(0, y); c.lineTo(gx - 6, y); c.stroke(); }
     c.setLineDash([]);
-    // bitiş çizgisi
-    c.fillStyle = 'rgba(255,255,255,0.5)';
-    for (let y = 0; y < H; y += 12) c.fillRect(W - 14 + ((y / 12) % 2) * 4, y, 4, 6);
 
-    // konum
-    const minX = 0.9 * s + 6, maxX = W - 0.9 * s - 18;
-    const target = minX + (t.puan / max) * (maxX - minX);
+    // konum: 0 → kale önü, her GOL puanda bir tur
+    const minX = 0.3 * s + 6, maxX = gx - 0.55 * s;
+    const frac = (t.puan % GOL) / GOL;
+    const target = minX + frac * (maxX - minX);
     if (!t.x) t.x = minX;
-    t.x += (target - t.x) * Math.min(1, dt * 3);
+    if (!t.shot) t.x += (target - t.x) * Math.min(1, dt * 3);
 
-    // dörtnala hızı (puan gelince hızlanır)
     t.boost = Math.max(0, t.boost - dt * 1.2);
-    t.phase += dt * (11 + t.boost * 9);
+    t.phase += dt * (9 + t.boost * 8) * (t.shot ? 0.4 : 1);
+    t.goalFlash = Math.max(0, t.goalFlash - dt);
 
-    // toz
-    if (!isBird(t.hayvan) && Math.cos(t.phase) > 0.92 && Math.random() < 0.6) t.dust.push({ x: t.x - 0.35 * s, y: groundY, r: 0.04 * s, a: 0.5 });
-    t.dust.forEach(d => { d.x -= dt * 160; d.y -= dt * 18; d.r += dt * 0.25 * s; d.a -= dt * 0.9; });
+    // toz + hız çizgileri
+    if (Math.cos(t.phase) > 0.92 && Math.random() < 0.5) t.dust.push({ x: t.x - 0.1 * s, y: groundY, r: 0.03 * s, a: 0.45 });
+    t.dust.forEach(d => { d.x -= dt * 160; d.y -= dt * 18; d.r += dt * 0.2 * s; d.a -= dt * 0.9; });
     t.dust = t.dust.filter(d => d.a > 0);
     t.dust.forEach(d => { c.fillStyle = `rgba(200,190,170,${d.a})`; c.beginPath(); c.arc(d.x, d.y, d.r, 0, 7); c.fill(); });
-
-    // hız çizgileri
-    if (t.boost > 0.15) {
+    if (t.boost > 0.15 && !t.shot) {
       c.strokeStyle = `rgba(255,255,255,${Math.min(0.5, t.boost * 0.4)})`; c.lineWidth = 2;
       for (let k = 0; k < 4; k++) {
-        const y = groundY - 0.3 * s - k * 0.17 * s, x0 = t.x - 0.95 * s - ((groundOff * 1.5 + k * 37) % 50);
-        c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 - 0.35 * s, y); c.stroke();
+        const y = groundY - 0.15 * s - k * 0.14 * s, x0 = t.x - 0.3 * s - ((groundOff * 1.5 + k * 37) % 50);
+        c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 - 0.3 * s, y); c.stroke();
       }
     }
 
-    drawAnimal(c, t, t.x, groundY, s, t.i === leader && t.puan > 0);
-    if (t.i === leader && t.puan > 0) { c.font = `${0.32 * s}px sans-serif`; c.textAlign = 'center'; c.fillText('👑', t.x + 0.45 * s, groundY - 1.25 * s); }
+    // şut animasyonu
+    let shake = 0;
+    if (t.shot) {
+      t.shot.t += dt;
+      const T = t.shot.t;
+      if (T > 0.55 && !t.shot.netted) { t.shot.netted = true; goalScored(t); }
+      if (T > 0.55) shake = Math.max(0, Math.sin((T - 0.55) * 18) * Math.exp(-(T - 0.55) * 3));
+      if (T > 2.0) { t.shot = null; t.x = minX; }
+    }
+    drawGoal(c, t, gx, groundY, gh, gd, shake);
+
+    const ballR = 0.075 * s;
+    let bx, by;
+    if (t.shot) {
+      const k = Math.min(1, t.shot.t / 0.55), x0 = t.shot.x0, x1 = gx + gd * 0.55, y1 = groundY - gh * 0.45;
+      bx = x0 + (x1 - x0) * k; by = (groundY - ballR) + (y1 - groundY + ballR) * k - Math.sin(k * Math.PI) * gh * 0.35;
+      if (t.shot.t > 0.55) { bx = x1 + shake * 3; by = Math.min(groundY - ballR, y1 + (t.shot.t - 0.55) * gh * 1.5); }
+      t.ballRot += dt * 20;
+    } else {
+      const lead = 0.24 * s + Math.max(0, Math.sin(t.phase * 0.5)) * 0.1 * s; // topu önünde sürer
+      bx = t.x + lead; by = groundY - ballR - Math.abs(Math.sin(t.phase * 0.5)) * 0.03 * s;
+      t.ballRot += dt * (9 + t.boost * 8) * 0.8;
+    }
+    drawPlayer(c, t, t.x, groundY, s, t.i === leader && t.puan > 0, t.shot && t.shot.t < 0.35);
+    drawBall(c, bx, by, ballR, t.ballRot);
+    if (t.i === leader && t.puan > 0) { c.font = `${0.2 * s}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText('👑', t.x + 0.06 * s, groundY - 1.08 * s); }
+
+    // GOL yazısı + konfeti
+    if (t.shot && t.shot.netted) {
+      const a = Math.min(1, (2.0 - t.shot.t) * 2), sc = 1 + Math.min(0.3, (t.shot.t - 0.55) * 0.8);
+      c.save(); c.globalAlpha = Math.max(0, a); c.translate((minX + gx) / 2, groundY - gh * 0.6); c.scale(sc, sc);
+      c.font = `900 ${Math.min(H * 0.32, 44)}px -apple-system, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 5; c.strokeStyle = '#000'; c.strokeText('GOOOL!', 0, 0); c.fillStyle = '#ffd54a'; c.fillText('GOOOL!', 0, 0);
+      c.restore();
+    }
+    t.confetti.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; f.r += f.vr * dt; f.life -= dt; });
+    t.confetti = t.confetti.filter(f => f.life > 0 && f.y < H + 10);
+    t.confetti.forEach(f => { c.save(); c.translate(f.x, f.y); c.rotate(f.r); c.fillStyle = f.col; c.fillRect(-3, -1.5, 6, 3); c.restore(); });
   });
+}
+function goalScored(t) {
+  t.goalFlash = 1.6;
+  const W = t.W, H = t.H;
+  for (let k = 0; k < 40; k++) t.confetti.push({ x: W * (0.55 + Math.random() * 0.35), y: H * 0.2, vx: (Math.random() - 0.5) * 260, vy: -120 - Math.random() * 160,
+    r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, life: 1.8, col: t.renkler[k % t.renkler.length] === '#111111' ? '#fff' : t.renkler[k % t.renkler.length] });
+  goalSound();
+}
+function goalSound() { // düdük + tezahürat (telifsiz, kodla üretilir)
+  if (!ctx || muted) return;
+  const now = ctx.currentTime;
+  [0, 0.18, 0.36].forEach((d, k) => beep(k === 2 ? 2350 : 2150, now + d, k === 2 ? 0.45 : 0.12, 'sine', master, 0.25));
+  try {
+    const len = ctx.sampleRate * 1.6, b = ctx.createBuffer(1, len, ctx.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.min(1, i / (ctx.sampleRate * 0.15)) * (1 - i / len);
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7; g.gain.value = 0.5;
+    src.buffer = b; src.connect(f); f.connect(g); g.connect(master); src.start(now + 0.1);
+  } catch {}
 }
 
 // ================= Puan ve lider =================
 function render() {
-  teams.forEach(t => t.pts.textContent = t.puan.toLocaleString('tr-TR'));
+  teams.forEach(t => { t.pts.innerHTML = `⚽ ${t.gol} <small style="font-size:11px;opacity:.75;font-weight:700">${t.puan % GOL}/${GOL}</small>`; });
   let best = -1, bestP = 0;
   teams.forEach(t => { if (t.puan > bestP) { bestP = t.puan; best = t.i; } });
   if (best !== -1 && best !== leader) {
@@ -444,7 +438,15 @@ function render() {
 }
 function addPoints(t, n) {
   if (n <= 0) return;
+  const g0 = Math.floor(t.puan / GOL);
   t.puan += n; t.boost = Math.min(2, t.boost + 0.6 + n * 0.05);
+  const g1 = Math.floor(t.puan / GOL);
+  if (g1 > g0) {
+    t.gol = g1;
+    if (!t.shot) t.shot = { t: 0, x0: t.x + 0.24 * Math.min(t.H * 0.62, t.W * 0.3) };
+    showBanner(`⚽ GOL! ${flagText(t)} ${t.ad} · ${g1}. gol`);
+    feed(`⚽ GOL! ${t.ad} toplam ${g1} gol`);
+  }
   const p = document.createElement('div'); p.className = 'pop'; p.textContent = `+${n}`;
   p.style.left = Math.max(10, t.x - 20) + 'px'; p.style.top = (t.H * 0.25) + 'px';
   t.lane.appendChild(p); setTimeout(() => p.remove(), 1200);
@@ -546,7 +548,8 @@ const norm = s => String(s || '').toLocaleLowerCase('tr-TR').trim();
 function onGift(e) {
   if (e.resim) { giftImages[norm(e.hediye)] = giftImages[norm(e.hediye)] || e.resim; updateGiftIcons(); }
   const t = teams.find(t => norm(t.hediye) === norm(e.hediye) || norm(t.hediyeAdi) === norm(e.hediye)
-                         || (t.hediyeId && String(t.hediyeId) === String(e.giftId)));
+                         || (t.hediyeId && String(t.hediyeId) === String(e.giftId))
+                         || (t.hediyeAdlari || []).some(a => norm(a) === norm(e.hediye)));
   if (!t) { feed(`🎁 ${e.kullanici}: ${e.hediye} x${e.adet} (bu hediye puan vermiyor)`); return; }
   userTeam[e.uid || e.kullanici] = t;
   const pts = C.hediyeCoinIleCarp ? (e.coin || 1) * e.adet : e.adet;
@@ -635,7 +638,7 @@ let autoTimer = null, autoCount = 0;
 function startAuto() { // açıkça "otomatik" etiketli puanlar: sahte kişi ya da sahte hediye yok
   clearInterval(autoTimer);
   const ms = +($('#aspeed').value || 350);
-  $('#rule').textContent = `❤️ ${likePer} beğeni = 1 puan · yoruma takımını yaz · 🤖 otomatik puan açık`;
+  $('#rule').textContent = `🎁 ${GOL} hediye = ⚽ 1 GOL · ❤️ ${likePer} beğeni = 1 puan · 🤖 otomatik`;
   autoTimer = setInterval(() => {
     const t = Math.random() < 0.5 ? weakestTeam() : teams[Math.floor(Math.random() * teams.length)];
     const n = 1 + Math.floor(Math.random() * 2);
@@ -722,7 +725,7 @@ $('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '�
 let resetArm = 0;
 $('#reset').onclick = () => {
   const now = Date.now(); if (now - resetArm > 1500) { resetArm = now; showBanner('Sıfırlamak için tekrar dokun'); return; }
-  resetArm = 0; totalLikes = 0; $('#likes').textContent = '❤️ 0 beğeni'; teams.forEach(t => { t.puan = 0; t.offset = 0; t.likeBank = 0; const lk = t.lane.querySelector('.lk'); if (lk) lk.textContent = `0/${likePer}`; }); leader = -1; stopMusic(); render();
+  resetArm = 0; totalLikes = 0; $('#likes').textContent = '❤️ 0 beğeni'; teams.forEach(t => { t.puan = 0; t.gol = 0; t.shot = null; t.offset = 0; t.likeBank = 0; const lk = t.lane.querySelector('.lk'); if (lk) lk.textContent = `0/${likePer}`; }); leader = -1; stopMusic(); render();
 };
 $('#back').onclick = () => { try { KickChat.stop(); } catch {} clearInterval(demoTimer); clearInterval(autoTimer); if (es) es.close(); stopMusic(); $('#start').style.display = 'flex'; };
 
